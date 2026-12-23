@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Store } from '@/types';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { formatCurrency } from '@/lib/formatters';
-import { MapPin, Star, BadgeCheck, Clock, ArrowRight, Heart } from 'lucide-react';
+import { MapPin, Star, Phone, BadgeCheck, Clock, ArrowRight, Heart } from 'lucide-react';
 
 interface StoreCardProps {
   store: Store;
@@ -97,11 +97,17 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store }) => {
             <span className="truncate">{store.address}, {store.city}</span>
           </p>
 
-          {/* Hours */}
+          {/* Hours & Phone */}
           <p className="text-xs text-slate-500 flex items-center gap-1 mt-1 font-normal">
             <Clock className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
             <span className="truncate">{store.hours}</span>
           </p>
+          {store.phone && (
+            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1 font-normal">
+              <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+              <span className="truncate">{store.phone}</span>
+            </p>
+          )}
 
           {/* Matching Products Preview */}
           {store.matchingProducts && store.matchingProducts.length > 0 && (

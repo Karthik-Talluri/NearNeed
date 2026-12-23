@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q')?.trim() || '';
     const category = searchParams.get('category')?.trim() || '';
-    const inStockOnly = searchParams.get('inStock') === 'true';
+    const inStockOnly = searchParams.get('inStock') !== 'false';
     const userCoords = parseValidCoordinates(
       searchParams.get('lat'),
       searchParams.get('lng')

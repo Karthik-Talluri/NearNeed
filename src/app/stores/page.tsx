@@ -3,23 +3,26 @@
 import React, { useState, useEffect } from 'react';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { StoreCard } from '@/components/StoreCard';
+import { LocationSelectorModal } from '@/components/LocationSelectorModal';
 import { CATEGORIES } from '@/lib/mockData';
 import { Store } from '@/types';
-import { 
-  Store as StoreIcon, 
-  Search, 
-  MapPin, 
-  BadgeCheck, 
-  Loader2, 
+import {
+  Store as StoreIcon,
+  Search,
+  MapPin,
+  BadgeCheck,
+  Loader2,
   AlertCircle,
-  RotateCcw 
+  RotateCcw,
+  Navigation
 } from 'lucide-react';
 
 export default function StoresPage() {
-  const { userLocation } = useNearNeed();
+  const { userLocation, setUserLocation } = useNearNeed();
   const [storeQuery, setStoreQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [maxDistance, setMaxDistance] = useState(20);
+  const [maxDistance, setMaxDistance] = useState(25);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
 
   // API State
   const [dbStores, setDbStores] = useState<Store[]>([]);
@@ -84,7 +87,7 @@ export default function StoresPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        
+
         {/* Header Banner */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -99,16 +102,26 @@ export default function StoresPage() {
                 Explore local brick-and-mortar retail shops around <strong className="text-slate-800">{userLocation.address}</strong>
               </p>
             </div>
-            
-            <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-3.5 py-2 rounded-xl self-start">
-              <BadgeCheck className="w-4 h-4 text-emerald-600 fill-emerald-100" />
-              <span>{loading ? '...' : dbStores.length} Stores Available</span>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLocationModalOpen(true)}
+                className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-colors"
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                <span>Use My Current / Change Location</span>
+              </button>
+              <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-3.5 py-2 rounded-xl">
+                <BadgeCheck className="w-4 h-4 text-emerald-600 fill-emerald-100" />
+                <span>{loading ? '...' : dbStores.length} Stores Available</span>
+              </div>
             </div>
           </div>
 
           {/* Filter Bar */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-4 border-t border-slate-100">
-            
+
             {/* Search Input */}
             <div className="sm:col-span-6 relative flex items-center bg-slate-50 rounded-2xl border border-slate-300 px-3.5 py-2.5">
               <Search className="w-4 h-4 text-emerald-600 mr-2 flex-shrink-0" />
@@ -149,7 +162,7 @@ export default function StoresPage() {
                 >
                   <option value={5}>Within 5 km</option>
                   <option value={10}>Within 10 km</option>
-                  <option value={20}>Within 20 km</option>
+                  <option value={25}>Within 25 km</option>
                   <option value={50}>Within 50 km</option>
                 </select>
               </div>
@@ -230,6 +243,14 @@ export default function StoresPage() {
         )}
 
       </div>
+
+      {locationModalOpen && (
+        <LocationSelectorModal
+          currentLocation={userLocation}
+          onSelect={(loc) => setUserLocation(loc)}
+          onClose={() => setLocationModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
