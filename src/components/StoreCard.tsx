@@ -4,7 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Store } from '@/types';
 import { useNearNeed } from '@/context/NearNeedContext';
-import { MapPin, Star, Phone, BadgeCheck, Clock, ArrowRight, Heart } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
+import { MapPin, Star, BadgeCheck, Clock, ArrowRight, Heart } from 'lucide-react';
 
 interface StoreCardProps {
   store: Store;
@@ -15,9 +16,9 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store }) => {
   const isSaved = currentUser.savedStores?.includes(store.id);
 
   // Count active products for this store
-  const storeProductsCount = products.filter(
-    (p) => p.storeId === store.id && p.isActive
-  ).length;
+  const storeProductsCount =
+    store.activeProductsCount ??
+    products.filter((p) => p.storeId === store.id && p.isActive).length;
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-emerald-300 transition-all duration-300 overflow-hidden flex flex-col group">
@@ -32,12 +33,17 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store }) => {
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent" />
 
         {/* Distance Badge */}
-        {store.distanceKm !== undefined && (
+        {typeof store.distanceKm === 'number' ? (
           <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
             <MapPin className="w-3 h-3 text-emerald-400" />
             <span>{store.distanceKm} km away</span>
           </div>
-        )}
+        ) : store.locationFallback ? (
+          <div className="absolute top-3 left-3 bg-slate-900/75 backdrop-blur-md text-slate-200 text-[11px] font-medium px-2.5 py-1 rounded-full flex items-center gap-1">
+            <MapPin className="w-3 h-3 text-slate-300" />
+            <span>{store.city}</span>
+          </div>
+        ) : null}
 
         {/* Bookmark Button */}
         <button
@@ -96,6 +102,38 @@ export const StoreCard: React.FC<StoreCardProps> = ({ store }) => {
             <Clock className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
             <span className="truncate">{store.hours}</span>
           </p>
+
+          {/* Matching Products Preview */}
+          {store.matchingProducts && store.matchingProducts.length > 0 && (
+            <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                Available Matching Items
+              </span>
+              <div className="space-y-1">
+                {store.matchingProducts.slice(0, 3).map((mp) => (
+                  <Link
+                    key={mp.id}
+                    href={`/product/${mp.id}`}
+                    className="flex items-center justify-between gap-2 text-xs bg-slate-50 hover:bg-emerald-50/70 px-2.5 py-1.5 rounded-lg border border-slate-100 transition-colors"
+                  >
+                    <span className="font-medium text-slate-800 truncate">{mp.name}</span>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="font-bold text-slate-900">{formatCurrency(mp.price)}</span>
+                      <span
+                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                          mp.stock > 0
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-rose-100 text-rose-700'
+                        }`}
+                      >
+                        {mp.stock > 0 ? `${mp.stock} left` : 'Out'}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action & Stats Footer */}

@@ -1,20 +1,27 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { ProductCard } from '@/components/ProductCard';
 import { ReservationModal } from '@/components/ReservationModal';
 import { CATEGORIES } from '@/lib/mockData';
-import { Product } from '@/types';
-import { 
-  Search as SearchIcon, 
-  MapPin, 
-  RotateCcw, 
+import { formatCurrency } from '@/lib/formatters';
+import { Product, Store } from '@/types';
+import {
+  Search as SearchIcon,
+  MapPin,
+  RotateCcw,
   ArrowUpDown,
   PackageX,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Store as StoreIcon,
+  ArrowRight,
+  ChevronDown,
 } from 'lucide-react';
+
+const PAGE_SIZE = 24;
 
 export default function SearchPage() {
   const { searchFilters, setSearchFilters, resetSearchFilters, userLocation } = useNearNeed();
@@ -22,45 +29,84 @@ export default function SearchPage() {
 
   // API Search State
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
+  const [nearbyStores, setNearbyStores] = useState<Store[]>([]);
+  const [page, setPage] = useState<number>(1);
+  const [totalProducts, setTotalProducts] = useState<number>(0);
+  const [hasMore, setHasMore] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Local filter states tied to global context
   const query = searchFilters.query;
   const category = searchFilters.category;
   const maxDistanceKm = searchFilters.maxDistanceKm;
   const inStockOnly = searchFilters.inStockOnly;
   const sortBy = searchFilters.sortBy;
 
-  // Fetch search results from PostgreSQL Prisma API route
+  const buildSearchParams = useCallback(
+    (targetPage: number) => {
+      const params = new URLSearchParams();
+      if (query.trim()) params.append('q', query.trim());
+      if (category && category !== 'all') params.append('category', category);
+      if (inStockOnly) params.append('inStock', 'true');
+      if (userLocation.lat && userLocation.lng) {
+        params.append('lat', userLocation.lat.toString());
+        params.append('lng', userLocation.lng.toString());
+      }
+      params.append('maxDistance', maxDistanceKm.toString());
+      params.append('sortBy', sortBy);
+      params.append('page', targetPage.toString());
+      params.append('limit', PAGE_SIZE.toString());
+      return params;
+    },
+    [query, category, inStockOnly, maxDistanceKm, sortBy, userLocation.lat, userLocation.lng]
+  );
+
+  // Fetch page 1 of products and matching nearby stores whenever filters change
   useEffect(() => {
     let isMounted = true;
 
     async function fetchSearchResults() {
       setLoading(true);
       setError(null);
-      try {
-        const params = new URLSearchParams();
-        if (query.trim()) params.append('q', query.trim());
-        if (category && category !== 'all') params.append('category', category);
-        if (inStockOnly) params.append('inStock', 'true');
-        if (userLocation.lat) params.append('lat', userLocation.lat.toString());
-        if (userLocation.lng) params.append('lng', userLocation.lng.toString());
-        params.append('maxDistance', maxDistanceKm.toString());
+      setPage(1);
 
-        const res = await fetch(`/api/products/search?${params.toString()}`);
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || `Search request failed (${res.status})`);
+      try {
+        const productParams = buildSearchParams(1);
+        const storeParams = new URLSearchParams();
+        if (query.trim()) storeParams.append('q', query.trim());
+        if (category && category !== 'all') storeParams.append('category', category);
+        if (inStockOnly) storeParams.append('inStock', 'true');
+        if (userLocation.lat && userLocation.lng) {
+          storeParams.append('lat', userLocation.lat.toString());
+          storeParams.append('lng', userLocation.lng.toString());
         }
-        const data = await res.json();
+        storeParams.append('radius', maxDistanceKm.toString());
+
+        const [prodRes, storeRes] = await Promise.all([
+          fetch(`/api/products/search?${productParams.toString()}`),
+          fetch(`/api/stores/nearby?${storeParams.toString()}`),
+        ]);
+
+        if (!prodRes.ok) {
+          const errorData = await prodRes.json().catch(() => ({}));
+          throw new Error(errorData.error || `Search request failed (${prodRes.status})`);
+        }
+
+        const prodData = await prodRes.json();
+        const storeData = storeRes.ok ? await storeRes.json() : { stores: [] };
+
         if (isMounted) {
-          setDbProducts(data.products || []);
+          const loaded: Product[] = prodData.products || [];
+          setDbProducts(loaded);
+          setTotalProducts(prodData.pagination?.total ?? loaded.length);
+          setHasMore(Boolean(prodData.pagination?.hasMore));
+          setNearbyStores(storeData.stores || []);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isMounted) {
           console.error('Failed to fetch search results from API:', err);
-          setError(err.message || 'An error occurred while connecting to the database search service.');
+          setError(err instanceof Error ? err.message : 'An error occurred while connecting to the database search service.');
         }
       } finally {
         if (isMounted) {
@@ -74,28 +120,41 @@ export default function SearchPage() {
     return () => {
       isMounted = false;
     };
-  }, [query, category, inStockOnly, maxDistanceKm, userLocation.lat, userLocation.lng]);
+  }, [buildSearchParams, query, category, inStockOnly, maxDistanceKm, userLocation.lat, userLocation.lng]);
 
-  // Client-side sorting for distance and price
-  const filteredProducts = useMemo(() => {
-    return [...dbProducts].sort((a, b) => {
-      if (sortBy === 'distance') {
-        return (a.storeDistanceKm || 0) - (b.storeDistanceKm || 0);
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const params = buildSearchParams(nextPage);
+      const res = await fetch(`/api/products/search?${params.toString()}`);
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to load more products (${res.status})`);
       }
-      if (sortBy === 'price_asc') {
-        return a.price - b.price;
-      }
-      if (sortBy === 'price_desc') {
-        return b.price - a.price;
-      }
-      return 0;
-    });
-  }, [dbProducts, sortBy]);
+      const data = await res.json();
+      const moreProducts: Product[] = data.products || [];
+      setDbProducts((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const uniqueNew = moreProducts.filter((p) => !existingIds.has(p.id));
+        return [...prev, ...uniqueNew];
+      });
+      setPage(nextPage);
+      setTotalProducts(data.pagination?.total ?? totalProducts);
+      setHasMore(Boolean(data.pagination?.hasMore));
+    } catch (err: unknown) {
+      console.error('Load more products error:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load additional products.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        
+
         {/* Page Header */}
         <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -122,7 +181,7 @@ export default function SearchPage() {
 
           {/* Search Inputs Bar */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2">
-            
+
             {/* Query */}
             <div className="sm:col-span-6 relative flex items-center bg-slate-50 rounded-2xl border border-slate-300 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-emerald-500">
               <SearchIcon className="w-4 h-4 text-emerald-600 mr-2 flex-shrink-0" />
@@ -130,7 +189,7 @@ export default function SearchPage() {
                 type="text"
                 value={query}
                 onChange={(e) => setSearchFilters({ ...searchFilters, query: e.target.value })}
-                placeholder="Search product name, e.g. formal shirt, headphones, coffee..."
+                placeholder="Search product name, keyword, or store..."
                 className="w-full bg-transparent text-xs sm:text-sm font-medium focus:outline-none placeholder-slate-400"
               />
             </div>
@@ -156,7 +215,7 @@ export default function SearchPage() {
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
               <select
                 value={sortBy}
-                onChange={(e) => setSearchFilters({ ...searchFilters, sortBy: e.target.value as any })}
+                onChange={(e) => setSearchFilters({ ...searchFilters, sortBy: e.target.value as 'distance' | 'price_asc' | 'price_desc' | 'rating' })}
                 className="w-full bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
               >
                 <option value="distance">Sort by: Nearest Distance</option>
@@ -169,7 +228,7 @@ export default function SearchPage() {
 
           {/* Secondary Filter Bar */}
           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs">
-            
+
             {/* Radius Slider */}
             <div className="flex items-center gap-3 bg-slate-100/70 px-3 py-1.5 rounded-xl border border-slate-200">
               <MapPin className="w-4 h-4 text-emerald-600" />
@@ -177,7 +236,7 @@ export default function SearchPage() {
               <input
                 type="range"
                 min={1}
-                max={25}
+                max={50}
                 value={maxDistanceKm}
                 onChange={(e) => setSearchFilters({ ...searchFilters, maxDistanceKm: Number(e.target.value) })}
                 className="w-24 accent-emerald-600 cursor-pointer"
@@ -206,7 +265,10 @@ export default function SearchPage() {
                   <span>Searching database...</span>
                 </span>
               ) : (
-                <>Found <strong className="text-slate-900">{filteredProducts.length}</strong> matching products</>
+                <>
+                  Showing <strong className="text-slate-900">{dbProducts.length}</strong> of{' '}
+                  <strong className="text-slate-900">{totalProducts}</strong> matching products
+                </>
               )}
             </div>
 
@@ -248,21 +310,101 @@ export default function SearchPage() {
           </div>
         )}
 
+        {/* NEARBY STORES OFFERING MATCHING PRODUCTS */}
+        {!loading && !error && nearbyStores.length > 0 && (
+          <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <StoreIcon className="w-4 h-4 text-emerald-600" />
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Nearby Stores with Matching Products ({nearbyStores.length})
+                </h2>
+              </div>
+              <Link
+                href="/stores"
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+              >
+                <span>View All Stores</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {nearbyStores.slice(0, 6).map((store) => (
+                <Link
+                  key={store.id}
+                  href={`/store/${store.id}`}
+                  className="p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 transition-all flex flex-col justify-between gap-2"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-bold text-sm text-slate-900 truncate">{store.name}</h3>
+                      {typeof store.distanceKm === 'number' && (
+                        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex-shrink-0">
+                          {store.distanceKm} km
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                      {store.address}, {store.city}
+                    </p>
+                  </div>
+                  {store.matchingProducts && store.matchingProducts.length > 0 && (
+                    <div className="pt-2 border-t border-slate-200/70 space-y-1">
+                      {store.matchingProducts.slice(0, 2).map((mp) => (
+                        <div key={mp.id} className="flex items-center justify-between text-[11px]">
+                          <span className="text-slate-700 font-medium truncate">{mp.name}</span>
+                          <span className="font-bold text-slate-900 flex-shrink-0 ml-2">
+                            {formatCurrency(mp.price)} ({mp.stock} in stock)
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* RESULTS GRID */}
-        {!loading && !error && filteredProducts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onReserve={(prod) => setSelectedProductToReserve(prod)}
-              />
-            ))}
+        {!loading && !error && dbProducts.length > 0 && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {dbProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onReserve={(prod) => setSelectedProductToReserve(prod)}
+                />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div className="flex justify-center pt-2">
+                <button
+                  onClick={handleLoadMore}
+                  disabled={loadingMore}
+                  className="px-6 py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs flex items-center gap-2 transition-colors shadow-xs disabled:opacity-50"
+                >
+                  {loadingMore ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                      <span>Loading more products...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Load More Products ({totalProducts - dbProducts.length} remaining)</span>
+                      <ChevronDown className="w-4 h-4 text-emerald-600" />
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
         {/* NO PRODUCTS FOUND STATE */}
-        {!loading && !error && filteredProducts.length === 0 && (
+        {!loading && !error && dbProducts.length === 0 && (
           <div className="bg-white rounded-3xl p-12 border border-slate-200 text-center max-w-lg mx-auto space-y-4 shadow-xs">
             <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
               <PackageX className="w-8 h-8" />
@@ -270,7 +412,7 @@ export default function SearchPage() {
             <div>
               <h3 className="text-lg font-bold text-slate-900">No Products Found</h3>
               <p className="text-xs text-slate-500 mt-1">
-                We couldn't find any products matching your search criteria in the PostgreSQL database around {userLocation.address}.
+                We couldn&apos;t find any products matching your search criteria in the PostgreSQL database around {userLocation.address}.
               </p>
             </div>
             <button

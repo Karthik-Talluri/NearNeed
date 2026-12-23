@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 
-export async function GET(request: Request) {
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
   try {
     const session = await getSessionUser();
 
-    // 1. Security Check: Authenticated session & STORE_OWNER role required
     if (!session) {
       return NextResponse.json(
         { error: 'Authentication required' },
@@ -21,22 +22,39 @@ export async function GET(request: Request) {
       );
     }
 
-    // 2. Derive storeId server-side from session.userId
-    const store = await prisma.store.findFirst({
+    // Derive all stores owned by session.userId server-side
+    const stores = await prisma.store.findMany({
       where: { ownerId: session.userId },
-    });
-
-    if (!store) {
-      return NextResponse.json({ products: [] }, { status: 200 });
-    }
-
-    // 3. Fetch products belonging strictly to this store
-    const products = await prisma.product.findMany({
-      where: { storeId: store.id },
+      select: { id: true, name: true, isActive: true },
       orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json({ products }, { status: 200 });
+    if (stores.length === 0) {
+      return NextResponse.json({ products: [], stores: [] }, { status: 200 });
+    }
+
+    const storeIds = stores.map((s) => s.id);
+
+    // Fetch all products (both active and inactive) belonging to any of this owner's stores
+    const products = await prisma.product.findMany({
+      where: { storeId: { in: storeIds } },
+      include: {
+        store: {
+          select: { id: true, name: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const formattedProducts = products.map((p) => ({
+      ...p,
+      storeName: p.store?.name || 'My Store',
+    }));
+
+    return NextResponse.json(
+      { products: formattedProducts, stores },
+      { status: 200 }
+    );
   } catch (error) {
     console.error('Fetch store owner products error:', error);
     return NextResponse.json(
@@ -50,7 +68,6 @@ export async function POST(request: Request) {
   try {
     const session = await getSessionUser();
 
-    // 1. Security Check: Authenticated session & STORE_OWNER role required
     if (!session) {
       return NextResponse.json(
         { error: 'Authentication required to add products.' },
@@ -65,12 +82,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Find Store belonging to the session user (never trust frontend storeId)
-    const store = await prisma.store.findFirst({
+    // Fetch all stores belonging to the session user
+    const ownerStores = await prisma.store.findMany({
       where: { ownerId: session.userId },
+      select: { id: true, name: true },
+      orderBy: { createdAt: 'desc' },
     });
 
-    if (!store) {
+    if (ownerStores.length === 0) {
       return NextResponse.json(
         { error: 'No store registered for this store owner. Please create a store first.' },
         { status: 400 }
@@ -79,6 +98,7 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const {
+      storeId: requestedStoreId,
       name,
       description,
       category,
@@ -90,8 +110,35 @@ export async function POST(request: Request) {
       isActive,
     } = body;
 
-    // 3. Validate required fields
-    if (!name || price === undefined || price === null || !category) {
+    // Resolve target store: if client specifies storeId, verify ownership; otherwise use first store
+    let targetStore = ownerStores[0];
+    if (requestedStoreId) {
+      const matched = ownerStores.find((s) => s.id === requestedStoreId);
+      if (!matched) {
+        return NextResponse.json(
+          { error: 'Forbidden. You do not own the selected store.' },
+          { status: 403 }
+        );
+      }
+      targetStore = matched;
+    }
+
+    if (!name || !name.toString().trim() || !category) {
+      return NextResponse.json(
+        { error: 'Product name, category, and price are required.' },
+        { status: 400 }
+      );
+    }
+
+    const trimmedName = name.toString().trim();
+    if (trimmedName.length < 2 || trimmedName.length > 200) {
+      return NextResponse.json(
+        { error: 'Product name must be between 2 and 200 characters.' },
+        { status: 400 }
+      );
+    }
+
+    if (price === undefined || price === null) {
       return NextResponse.json(
         { error: 'Product name, category, and price are required.' },
         { status: 400 }
@@ -101,30 +148,57 @@ export async function POST(request: Request) {
     const numericPrice = Number(price);
     if (isNaN(numericPrice) || numericPrice < 0) {
       return NextResponse.json(
-        { error: 'Price must be a valid positive number.' },
+        { error: 'Price must be a valid non-negative number.' },
         { status: 400 }
       );
     }
 
     const numericStock = stock !== undefined && stock !== null ? parseInt(String(stock), 10) : 10;
+    if (isNaN(numericStock) || numericStock < 0) {
+      return NextResponse.json(
+        { error: 'Stock quantity must be a valid non-negative integer.' },
+        { status: 400 }
+      );
+    }
 
-    // 4. Create product securely linked to store.id
+    if (imageUrl && !String(imageUrl).trim().startsWith('http')) {
+      return NextResponse.json(
+        { error: 'Image URL must start with http:// or https://' },
+        { status: 400 }
+      );
+    }
+
     const newProduct = await prisma.product.create({
       data: {
-        storeId: store.id,
-        name,
+        storeId: targetStore.id,
+        name: trimmedName,
         description: description || '',
         category,
         price: numericPrice,
         sku: sku || `SKU-${Date.now().toString().slice(-6)}`,
         stock: isNaN(numericStock) ? 10 : numericStock,
-        imageUrl: imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800',
+        imageUrl:
+          imageUrl ||
+          'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800',
         tags: Array.isArray(tags) ? tags : [],
         isActive: isActive !== undefined ? Boolean(isActive) : true,
       },
+      include: {
+        store: {
+          select: { id: true, name: true },
+        },
+      },
     });
 
-    return NextResponse.json({ product: newProduct }, { status: 201 });
+    return NextResponse.json(
+      {
+        product: {
+          ...newProduct,
+          storeName: newProduct.store?.name || targetStore.name,
+        },
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('Create product error:', error);
     return NextResponse.json(

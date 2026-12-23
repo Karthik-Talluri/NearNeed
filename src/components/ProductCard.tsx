@@ -28,7 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onReserve }) 
         />
         
         {/* Distance Badge */}
-        {product.storeDistanceKm !== undefined && (
+        {typeof product.storeDistanceKm === 'number' && (
           <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
             <MapPin className="w-3 h-3 text-emerald-400" />
             <span>{product.storeDistanceKm} km away</span>

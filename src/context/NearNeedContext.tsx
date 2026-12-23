@@ -53,7 +53,7 @@ const defaultSearchFilters: SearchFilters = {
   query: '',
   category: 'all',
   location: 'Chennai, Tamil Nadu',
-  maxDistanceKm: 10,
+  maxDistanceKm: 25,
   inStockOnly: false,
   sortBy: 'distance',
 };
@@ -84,17 +84,8 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const storesRes = await fetch(url);
       if (storesRes.ok) {
         const storesData = await storesRes.json();
-        if (storesData.stores && storesData.stores.length > 0) {
-          setStores((prevStores) => {
-            const dbMap = new Map(storesData.stores.map((s: Store) => [s.id, s]));
-            const merged = [...storesData.stores];
-            prevStores.forEach((s) => {
-              if (!dbMap.has(s.id)) {
-                merged.push(s);
-              }
-            });
-            return merged;
-          });
+        if (Array.isArray(storesData.stores)) {
+          setStores(storesData.stores);
         }
       }
     } catch (err) {
@@ -105,21 +96,12 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Function to load products from PostgreSQL database
   const loadDatabaseProducts = async (isStoreOwner = false) => {
     try {
-      const url = isStoreOwner ? '/api/store-owner/products' : '/api/products/search';
+      const url = isStoreOwner ? '/api/store-owner/products' : '/api/products/search?limit=50';
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
-        if (data.products && data.products.length > 0) {
-          setProducts((prevProducts) => {
-            const dbMap = new Map(data.products.map((p: Product) => [p.id, p]));
-            const merged = [...data.products];
-            prevProducts.forEach((p) => {
-              if (!dbMap.has(p.id)) {
-                merged.push(p);
-              }
-            });
-            return merged;
-          });
+        if (Array.isArray(data.products)) {
+          setProducts(data.products);
         }
       }
     } catch (err) {
@@ -185,7 +167,7 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           return {
             ...prod,
             storeName: matchingStore.name,
-            storeDistanceKm: matchingStore.distanceKm || 1.2,
+            storeDistanceKm: matchingStore.distanceKm ?? prod.storeDistanceKm ?? null,
             storeAddress: matchingStore.address,
             storePhone: matchingStore.phone,
           };
@@ -270,6 +252,9 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } finally {
       setCurrentUser(INITIAL_USERS[0]);
       setIsAuthenticated(false);
+      setReservations([]);
+      await loadDatabaseStores(false);
+      await loadDatabaseProducts(false);
     }
   };
 

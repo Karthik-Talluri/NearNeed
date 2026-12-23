@@ -23,6 +23,7 @@ export default function StoresPage() {
 
   // API State
   const [dbStores, setDbStores] = useState<Store[]>([]);
+  const [locationAvailable, setLocationAvailable] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,6 +54,7 @@ export default function StoresPage() {
         const data = await res.json();
         if (isMounted) {
           setDbStores(data.stores || []);
+          setLocationAvailable(data.locationAvailable !== false);
         }
       } catch (err: any) {
         if (isMounted) {
@@ -114,7 +116,7 @@ export default function StoresPage() {
                 type="text"
                 value={storeQuery}
                 onChange={(e) => setStoreQuery(e.target.value)}
-                placeholder="Search store name, street address..."
+                placeholder="Search store name, product, or street address..."
                 className="w-full bg-transparent text-xs sm:text-sm font-medium focus:outline-none placeholder-slate-400"
               />
             </div>
@@ -188,6 +190,16 @@ export default function StoresPage() {
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Retry</span>
             </button>
+          </div>
+        )}
+
+        {/* LOCATION FALLBACK NOTICE */}
+        {!loading && !error && !locationAvailable && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-amber-600 flex-shrink-0" />
+            <span>
+              Customer coordinates are unavailable. Showing active stores sorted by matching products and rating without distance filtering.
+            </span>
           </div>
         )}
 

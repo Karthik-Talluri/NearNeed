@@ -55,12 +55,13 @@ export default function StoreOwnerDashboard() {
     return null;
   }
 
-  // Active store owned by logged-in user
+  // All stores owned by logged-in user
   const myStores = stores.filter((s) => s.ownerId === currentUser.id);
+  const myStoreIds = myStores.map((s) => s.id);
   const activeStore = myStores[0] || null;
 
-  const storeProducts = activeStore ? products.filter((p) => p.storeId === activeStore.id) : [];
-  const storeReservations = activeStore ? reservations.filter((r) => r.storeId === activeStore.id) : [];
+  const storeProducts = products.filter((p) => myStoreIds.includes(p.storeId));
+  const storeReservations = reservations.filter((r) => myStoreIds.includes(r.storeId));
 
   const pendingHolds = storeReservations.filter((r) => r.status === 'PENDING').length;
   const readyHolds = storeReservations.filter((r) => r.status === 'READY_FOR_PICKUP').length;
@@ -227,6 +228,76 @@ export default function StoreOwnerDashboard() {
             </p>
           </Link>
 
+        </div>
+
+        {/* My Products Quick Section */}
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div>
+              <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                Catalog Overview
+              </span>
+              <h2 className="text-xl font-extrabold text-slate-900">
+                My Products ({storeProducts.length})
+              </h2>
+            </div>
+
+            <Link
+              href="/store-owner/products"
+              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+            >
+              <span>Manage All Products</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {storeProducts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {storeProducts.slice(0, 4).map((prod) => (
+                <Link
+                  key={prod.id}
+                  href={`/store-owner/products/${prod.id}/edit`}
+                  className="p-3.5 rounded-2xl border border-slate-200 hover:border-emerald-300 bg-slate-50/60 hover:bg-emerald-50/30 transition-all flex items-center gap-3"
+                >
+                  <img
+                    src={prod.imageUrl}
+                    alt={prod.name}
+                    className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-slate-900 text-xs truncate">{prod.name}</h4>
+                    <p className="text-[11px] text-slate-500 truncate">{prod.category}</p>
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <span className="text-xs font-extrabold text-slate-900">
+                        {formatCurrency(prod.price)}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          prod.isActive
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {prod.isActive ? `${prod.stock} in stock` : 'Inactive'}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-xs text-slate-400 space-y-2">
+              <Package className="w-8 h-8 text-slate-300 mx-auto" />
+              <p className="font-semibold">You haven&apos;t added any products yet.</p>
+              <Link
+                href="/store-owner/products/new"
+                className="inline-flex items-center gap-1 text-emerald-700 font-bold hover:underline"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add your first product
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Incoming Customer Reservations Table */}

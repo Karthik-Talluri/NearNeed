@@ -1,25 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-
-// Haversine formula to compute distance in km
-function calculateHaversineDistanceKm(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c * 10) / 10;
-}
+import { calculateHaversineDistanceKm, parseValidCoordinates } from '@/lib/geo';
 
 export async function GET(
   request: Request,
@@ -28,8 +9,10 @@ export async function GET(
   try {
     const { id: storeId } = await params;
     const { searchParams } = new URL(request.url);
-    const userLat = Number(searchParams.get('lat')) || 30.2672;
-    const userLng = Number(searchParams.get('lng')) || -97.7431;
+    const userCoords = parseValidCoordinates(
+      searchParams.get('lat'),
+      searchParams.get('lng')
+    );
 
     if (!storeId) {
       return NextResponse.json(
@@ -55,9 +38,16 @@ export async function GET(
       );
     }
 
-    const distanceKm = (typeof store.lat === 'number' && typeof store.lng === 'number')
-      ? calculateHaversineDistanceKm(userLat, userLng, store.lat, store.lng)
-      : 1.2;
+    const storeCoords = parseValidCoordinates(store.lat, store.lng);
+    const distanceKm =
+      userCoords && storeCoords
+        ? calculateHaversineDistanceKm(
+            userCoords.lat,
+            userCoords.lng,
+            storeCoords.lat,
+            storeCoords.lng
+          )
+        : null;
 
     const formattedStore = {
       id: store.id,

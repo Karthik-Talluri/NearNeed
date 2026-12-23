@@ -19,6 +19,15 @@ export interface User {
   savedStores?: string[];
 }
 
+export interface StoreMatchingProduct {
+  id: string;
+  name: string;
+  price: number;
+  stock: number;
+  category: string;
+  imageUrl: string;
+}
+
 export interface Store {
   id: string;
   ownerId: string;
@@ -38,15 +47,19 @@ export interface Store {
   isVerified: boolean;
   isActive: boolean;
   hours: string;
-  distanceKm?: number;
+  distanceKm?: number | null;
+  locationFallback?: boolean;
+  activeProductsCount?: number;
+  matchingProducts?: StoreMatchingProduct[];
 }
 
 export interface Product {
   id: string;
   storeId: string;
   storeName?: string;
-  storeDistanceKm?: number;
+  storeDistanceKm?: number | null;
   storeAddress?: string;
+  storeCity?: string;
   storePhone?: string;
   name: string;
   description: string;

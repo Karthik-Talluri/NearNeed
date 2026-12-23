@@ -31,9 +31,9 @@ model User {
   role         Role          @default(CUSTOMER)
   phone        String?
   address      String?
-  city         String?       @default("Austin, TX")
-  lat          Float?        @default(30.2672)
-  lng          Float?        @default(-97.7431)
+  city         String?       @default("Chennai, Tamil Nadu")
+  lat          Float?        @default(13.0827)
+  lng          Float?        @default(80.2707)
   stores       Store[]       @relation("OwnerStores")
   reservations Reservation[]
   orders       Order[]
@@ -48,7 +48,7 @@ model Store {
   name         String
   description  String?
   address      String
-  city         String        @default("Austin, TX")
+  city         String        @default("Chennai, Tamil Nadu")
   zipCode      String
   lat          Float
   lng          Float
