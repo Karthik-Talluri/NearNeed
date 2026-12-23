@@ -94,33 +94,33 @@ export const Navbar: React.FC = () => {
               {isCustomer && (
                 <>
                   <Link
-                    href="/customer"
+                    href="/"
                     className={`px-3 py-2 rounded-lg transition-colors ${
-                      pathname === '/' || pathname === '/customer' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     Home
                   </Link>
                   <Link
-                    href="/customer/search"
+                    href="/search"
                     className={`px-3 py-2 rounded-lg transition-colors ${
-                      pathname === '/search' || pathname === '/customer/search' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/search' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
-                    Search Products
+                    Find Products
                   </Link>
                   <Link
-                    href="/customer/stores"
+                    href="/stores"
                     className={`px-3 py-2 rounded-lg transition-colors ${
-                      pathname === '/stores' || pathname === '/customer/stores' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/stores' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     Nearby Stores
                   </Link>
                   <Link
-                    href="/customer/reservations"
+                    href="/reservations"
                     className={`relative px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/reservations' || pathname === '/customer/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <CalendarCheck className="w-4 h-4" />
@@ -131,73 +131,46 @@ export const Navbar: React.FC = () => {
                       </span>
                     )}
                   </Link>
-                  <Link
-                    href="/customer/orders"
-                    className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/customer/orders' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>My Orders</span>
-                  </Link>
                 </>
               )}
 
               {isStoreOwner && (
                 <>
                   <Link
-                    href="/store"
+                    href="/store-owner/dashboard"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/store' || pathname === '/store-owner/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/store-owner/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <LayoutDashboard className="w-4 h-4" />
                     <span>Dashboard</span>
                   </Link>
                   <Link
-                    href="/store/products"
+                    href="/store-owner/products"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname.startsWith('/store/products') || pathname.startsWith('/store-owner/products') ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname.startsWith('/store-owner/products') ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <Package className="w-4 h-4" />
                     <span>My Products</span>
                   </Link>
                   <Link
-                    href="/store/inventory"
+                    href="/store-owner/inventory"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/store/inventory' || pathname === '/store-owner/inventory' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/store-owner/inventory' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <Boxes className="w-4 h-4" />
                     <span>Inventory</span>
                   </Link>
                   <Link
-                    href="/store/reservations"
+                    href="/store-owner/reservations"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/store/reservations' || pathname === '/store-owner/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/store-owner/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <CalendarCheck className="w-4 h-4" />
                     <span>Reservations</span>
-                  </Link>
-                  <Link
-                    href="/store/orders"
-                    className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/store/orders' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>Orders</span>
-                  </Link>
-                  <Link
-                    href="/store/profile"
-                    className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/store/profile' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <Store className="w-4 h-4" />
-                    <span>Store Profile</span>
                   </Link>
                 </>
               )}
@@ -205,18 +178,18 @@ export const Navbar: React.FC = () => {
               {isAdmin && (
                 <>
                   <Link
-                    href="/admin"
+                    href="/admin/dashboard"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/admin' || pathname === '/admin/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/admin/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <LayoutDashboard className="w-4 h-4" />
-                    <span>Dashboard</span>
+                    <span>Admin Hub</span>
                   </Link>
                   <Link
                     href="/admin/users"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/admin/users' || pathname === '/admin/customers' || pathname === '/admin/store-owners' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/admin/users' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <Users className="w-4 h-4" />
@@ -232,31 +205,13 @@ export const Navbar: React.FC = () => {
                     <span>Stores</span>
                   </Link>
                   <Link
-                    href="/admin/products"
+                    href="/admin/reports"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/admin/products' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <Package className="w-4 h-4" />
-                    <span>Products</span>
-                  </Link>
-                  <Link
-                    href="/admin/orders"
-                    className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/admin/orders' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>Orders</span>
-                  </Link>
-                  <Link
-                    href="/admin/settings"
-                    className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/admin/settings' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/admin/reports' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <BarChart3 className="w-4 h-4" />
-                    <span>Settings</span>
+                    <span>Analytics</span>
                   </Link>
                 </>
               )}
@@ -267,7 +222,7 @@ export const Navbar: React.FC = () => {
               {isAuthenticated && currentUser ? (
                 <div className="flex items-center gap-3">
                   <Link
-                    href={isStoreOwner ? '/store/profile' : isCustomer ? '/customer/profile' : '/admin'}
+                    href={isStoreOwner ? '/store-owner/profile' : isCustomer ? '/profile' : '/admin/dashboard'}
                     className="flex items-center gap-2.5 px-3 py-1.5 rounded-full hover:bg-slate-100 transition-colors border border-slate-200/80"
                   >
                     {currentUser.avatarUrl ? (

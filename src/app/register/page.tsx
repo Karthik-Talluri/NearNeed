@@ -38,9 +38,9 @@ export default function RegisterPage() {
 
       if (createdUser) {
         if (createdUser.role === 'STORE_OWNER') {
-          router.push('/store');
+          router.push('/store-owner/dashboard');
         } else {
-          router.push('/customer');
+          router.push('/');
         }
       } else {
         setErrorMsg('Registration failed. Please check your details and try again.');
