@@ -39,8 +39,26 @@ interface NearNeedContextType {
   cancelReservation: (id: string) => void;
   
   // Location & Search
-  userLocation: { address: string; lat: number; lng: number };
-  setUserLocation: (loc: { address: string; lat: number; lng: number }) => void;
+  userLocation: {
+    address: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    lat: number;
+    lng: number;
+    isDetected?: boolean;
+  };
+  setUserLocation: (loc: {
+    address: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    lat: number;
+    lng: number;
+    isDetected?: boolean;
+  }) => void;
   searchFilters: SearchFilters;
   setSearchFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetSearchFilters: () => void;
@@ -69,11 +87,54 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [reservations, setReservations] = useState<Reservation[]>(INITIAL_RESERVATIONS);
   
-  const [userLocation, setUserLocation] = useState({
-    address: 'T Nagar, Chennai, Tamil Nadu',
+  const [userLocation, setUserLocationState] = useState<{
+    address: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    lat: number;
+    lng: number;
+    isDetected?: boolean;
+  }>({
+    address: 'Chennai, Tamil Nadu',
+    city: 'Chennai',
+    state: 'Tamil Nadu',
     lat: 13.0827,
     lng: 80.2707,
   });
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('nearneed_user_location');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.address === 'string' && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+          setUserLocationState(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const setUserLocation = (loc: {
+    address: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    lat: number;
+    lng: number;
+    isDetected?: boolean;
+  }) => {
+    setUserLocationState(loc);
+    try {
+      window.localStorage.setItem('nearneed_user_location', JSON.stringify(loc));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const [searchFilters, setSearchFilters] = useState<SearchFilters>(defaultSearchFilters);
 

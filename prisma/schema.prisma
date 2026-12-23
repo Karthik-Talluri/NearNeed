@@ -58,6 +58,8 @@ model Store {
   description  String?
   address      String
   city         String        @default("Chennai, Tamil Nadu")
+  district     String?
+  state        String?
   zipCode      String
   lat          Float
   lng          Float

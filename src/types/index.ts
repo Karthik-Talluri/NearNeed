@@ -38,6 +38,8 @@ export interface Store {
   description: string;
   address: string;
   city: string;
+  district?: string | null;
+  state?: string | null;
   zipCode: string;
   lat: number;
   lng: number;

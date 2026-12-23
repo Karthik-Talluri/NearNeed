@@ -22,11 +22,11 @@ export default function LoginPage() {
       const user = await loginUser(email, password);
       if (user) {
         if (user.role === 'STORE_OWNER') {
-          router.push('/store-owner/dashboard');
+          router.push('/store');
         } else if (user.role === 'ADMIN') {
-          router.push('/admin/dashboard');
+          router.push('/admin');
         } else {
-          router.push('/');
+          router.push('/customer');
         }
       } else {
         setErrorMsg('Invalid email address or password. Please try again.');
@@ -47,11 +47,11 @@ export default function LoginPage() {
       const user = await loginUser(userEmail, 'password123');
       if (user) {
         if (user.role === 'STORE_OWNER') {
-          router.push('/store-owner/dashboard');
+          router.push('/store');
         } else if (user.role === 'ADMIN') {
-          router.push('/admin/dashboard');
+          router.push('/admin');
         } else {
-          router.push('/');
+          router.push('/customer');
         }
       } else {
         setErrorMsg(`Account ${userEmail} not found in database. Please register a new account.`);
