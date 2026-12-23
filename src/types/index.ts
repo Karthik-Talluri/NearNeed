@@ -5,7 +5,10 @@ export type ReservationStatus =
   | 'APPROVED' 
   | 'READY_FOR_PICKUP' 
   | 'COMPLETED' 
-  | 'CANCELLED';
+  | 'CANCELLED'
+  | 'EXPIRED';
+
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
 
 export interface User {
   id: string;
@@ -89,10 +92,46 @@ export interface Reservation {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  advancePaid?: number;
+  remainingBalance?: number;
+  durationDays?: number;
+  expiresAt?: string | null;
+  paymentStatus?: PaymentStatus;
+  refundStatus?: string | null;
+  refundAmount?: number;
+  refundPolicy?: string | null;
+  convertedOrderId?: string | null;
   status: ReservationStatus;
   pickupDate: string;
   pickupTime: string;
   notes?: string;
+  createdAt: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderNumber: string;
+  reservationId?: string | null;
+  userId: string;
+  userName?: string;
+  userEmail?: string;
+  userPhone?: string;
+  storeId?: string | null;
+  storeName?: string;
+  storeAddress?: string;
+  productId?: string | null;
+  productName?: string;
+  productImage?: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  orderType: 'BUY_NOW' | 'RESERVATION_COMPLETION' | string;
+  paymentStatus: PaymentStatus;
+  paymentProvider: string;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  fulfillmentStatus: string;
+  status: string;
   createdAt: string;
 }
 

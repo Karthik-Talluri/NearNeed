@@ -21,24 +21,33 @@ enum ReservationStatus {
   READY_FOR_PICKUP
   COMPLETED
   CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
 }
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  password     String
-  name         String
-  role         Role          @default(CUSTOMER)
-  phone        String?
-  address      String?
-  city         String?       @default("Chennai, Tamil Nadu")
-  lat          Float?        @default(13.0827)
-  lng          Float?        @default(80.2707)
-  stores       Store[]       @relation("OwnerStores")
-  reservations Reservation[]
-  orders       Order[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  password            String
+  name                String
+  role                Role                 @default(CUSTOMER)
+  phone               String?
+  address             String?
+  city                String?              @default("Chennai, Tamil Nadu")
+  lat                 Float?               @default(13.0827)
+  lng                 Float?               @default(80.2707)
+  stores              Store[]              @relation("OwnerStores")
+  reservations        Reservation[]
+  orders              Order[]
+  paymentTransactions PaymentTransaction[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 }
 
 model Store {
@@ -62,6 +71,7 @@ model Store {
   isActive     Boolean       @default(true)
   products     Product[]
   reservations Reservation[]
+  orders       Order[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 }
@@ -80,38 +90,86 @@ model Product {
   tags         String[]
   isActive     Boolean       @default(true)
   reservations Reservation[]
+  orders       Order[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 }
 
 model Reservation {
-  id           String            @id @default(cuid())
-  reservationNumber String       @unique
-  userId       String
-  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  storeId      String
-  store        Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  productId    String
-  product      Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity     Int               @default(1)
-  unitPrice    Float
-  totalPrice   Float
-  status       ReservationStatus @default(PENDING)
-  pickupDate   String
-  pickupTime   String
-  notes        String?
-  order        Order?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id                String            @id @default(cuid())
+  reservationNumber String            @unique
+  userId            String
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId           String
+  store             Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity          Int               @default(1)
+  unitPrice         Float
+  totalPrice        Float
+  advancePaid       Float             @default(0)
+  remainingBalance  Float             @default(0)
+  durationDays      Int               @default(3)
+  expiresAt         DateTime?
+  paymentStatus     PaymentStatus     @default(PENDING)
+  razorpayOrderId   String?
+  razorpayPaymentId String?           @unique
+  refundStatus      String?
+  refundAmount      Float             @default(0)
+  refundedAt        DateTime?
+  refundPolicy      String?
+  inventoryReleased Boolean           @default(false)
+  convertedOrderId  String?
+  status            ReservationStatus @default(PENDING)
+  pickupDate        String
+  pickupTime        String
+  notes             String?
+  order             Order?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 }
 
 model Order {
-  id            String      @id @default(cuid())
-  reservationId String      @unique
-  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  userId        String
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  amount        Float
-  status        String      @default("COMPLETED")
-  createdAt     DateTime    @default(now())
+  id                String        @id @default(cuid())
+  orderNumber       String        @unique @default(cuid())
+  reservationId     String?       @unique
+  reservation       Reservation?  @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId           String?
+  store             Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  productId         String?
+  product           Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  quantity          Int           @default(1)
+  unitPrice         Float         @default(0)
+  amount            Float
+  orderType         String        @default("BUY_NOW")
+  paymentStatus     PaymentStatus @default(PAID)
+  paymentProvider   String        @default("RAZORPAY")
+  razorpayOrderId   String?
+  razorpayPaymentId String?       @unique
+  fulfillmentStatus String        @default("CONFIRMED")
+  status            String        @default("COMPLETED")
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model PaymentTransaction {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose           String
+  amount            Float
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  productId         String?
+  storeId           String?
+  reservationId     String?
+  orderId           String?
+  metadata          String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 }

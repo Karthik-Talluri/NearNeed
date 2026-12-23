@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { expireOverdueReservations } from '@/lib/reservationExpiry';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
@@ -11,6 +14,9 @@ export async function GET() {
         { status: 401 }
       );
     }
+
+    // Automatically expire overdue reservations and release stock atomically
+    await expireOverdueReservations({ userId: session.userId });
 
     const reservations = await prisma.reservation.findMany({
       where: { userId: session.userId },
@@ -40,6 +46,15 @@ export async function GET() {
       quantity: r.quantity,
       unitPrice: r.unitPrice,
       totalPrice: r.totalPrice,
+      advancePaid: r.advancePaid,
+      remainingBalance: r.remainingBalance,
+      durationDays: r.durationDays,
+      expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
+      paymentStatus: r.paymentStatus,
+      refundStatus: r.refundStatus,
+      refundAmount: r.refundAmount,
+      refundPolicy: r.refundPolicy,
+      convertedOrderId: r.convertedOrderId,
       status: r.status,
       pickupDate: r.pickupDate,
       pickupTime: r.pickupTime,

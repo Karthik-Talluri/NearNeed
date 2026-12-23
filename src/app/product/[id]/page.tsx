@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { ReservationModal } from '@/components/ReservationModal';
+import { CheckoutModal, CheckoutMode } from '@/components/CheckoutModal';
 import { ProductCard } from '@/components/ProductCard';
 import { Product, Store } from '@/types';
 import { 
@@ -22,7 +23,8 @@ import {
   BadgeCheck,
   Tag,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  ShoppingBag
 } from 'lucide-react';
 
 import { formatCurrency } from '@/lib/formatters';
@@ -32,8 +34,9 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const productId = params?.id as string;
   
-  const { products: contextProducts, stores: contextStores, userLocation } = useNearNeed();
+  const { products: contextProducts, stores: contextStores, userLocation, isAuthenticated } = useNearNeed();
   const [isReservationModalOpen, setIsReservationModalOpen] = useState(false);
+  const [checkoutMode, setCheckoutMode] = useState<CheckoutMode | null>(null);
 
   const [dbProduct, setDbProduct] = useState<Product | null>(null);
   const [dbStore, setDbStore] = useState<Store | null>(null);
@@ -283,19 +286,46 @@ export default function ProductDetailPage() {
                 </div>
               )}
 
-              {/* Reserve Button */}
-              <button
-                onClick={() => setIsReservationModalOpen(true)}
-                disabled={isOutOfStock}
-                className={`w-full py-4 rounded-2xl text-sm font-extrabold text-white flex items-center justify-center gap-2 shadow-lg transition-all ${
-                  isOutOfStock
-                    ? 'bg-slate-300 cursor-not-allowed'
-                    : 'bg-emerald-600 hover:bg-emerald-700 hover:scale-[1.01]'
-                }`}
-              >
-                <ShieldCheck className="w-5 h-5" />
-                <span>Reserve Item for Free Pickup</span>
-              </button>
+              {/* Buy Now & Reserve for Later Actions */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      router.push('/login');
+                      return;
+                    }
+                    setCheckoutMode('BUY_NOW');
+                  }}
+                  disabled={isOutOfStock}
+                  className={`py-4 px-4 rounded-2xl text-sm font-extrabold text-white flex items-center justify-center gap-2 shadow-lg transition-all ${
+                    isOutOfStock
+                      ? 'bg-slate-300 cursor-not-allowed'
+                      : 'bg-emerald-600 hover:bg-emerald-700 hover:scale-[1.01]'
+                  }`}
+                >
+                  <ShoppingBag className="w-5 h-5" />
+                  <span>Buy Now</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      router.push('/login');
+                      return;
+                    }
+                    setCheckoutMode('RESERVE_ADVANCE');
+                  }}
+                  disabled={isOutOfStock}
+                  className={`py-4 px-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 border-2 transition-all ${
+                    isOutOfStock
+                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                      : 'bg-teal-50 hover:bg-teal-100 text-teal-900 border-teal-600 hover:scale-[1.01]'
+                  }`}
+                >
+                  <Clock className="w-5 h-5 text-teal-700" />
+                  <span>Reserve for Later</span>
+                </button>
+              </div>
 
             </div>
 
@@ -319,7 +349,16 @@ export default function ProductDetailPage() {
 
       </div>
 
-      {/* Reservation Modal */}
+      {/* Checkout Modal (Buy Now / Advance Reservation) */}
+      {checkoutMode && (
+        <CheckoutModal
+          mode={checkoutMode}
+          product={product}
+          onClose={() => setCheckoutMode(null)}
+        />
+      )}
+
+      {/* Legacy Reservation Modal */}
       {isReservationModalOpen && (
         <ReservationModal
           product={product}

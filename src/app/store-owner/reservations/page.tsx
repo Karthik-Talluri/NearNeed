@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { formatCurrency } from '@/lib/formatters';
-import { Reservation, ReservationStatus } from '@/types';
+import { Reservation, ReservationStatus, OrderRecord } from '@/types';
 import { 
   CalendarCheck, 
   Clock, 
@@ -27,6 +27,7 @@ export default function StoreOwnerReservationsPage() {
   
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -36,7 +37,10 @@ export default function StoreOwnerReservationsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/store-owner/reservations');
+      const [res, ordRes] = await Promise.all([
+        fetch('/api/store-owner/reservations'),
+        fetch('/api/store-owner/orders'),
+      ]);
       if (!res.ok) {
         if (res.status === 401) {
           router.push('/login');
@@ -46,12 +50,40 @@ export default function StoreOwnerReservationsPage() {
         throw new Error(errData.error || `Failed to fetch reservations (${res.status})`);
       }
       const data = await res.json();
+      const ordData = ordRes.ok ? await ordRes.json() : { orders: [] };
       setReservations(data.reservations || []);
+      setOrders(ordData.orders || []);
     } catch (err: any) {
       console.error('Fetch store owner reservations error:', err);
       setError(err.message || 'Unable to load store reservations from server.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOrderFulfillment = async (orderId: string, nextStatus: string) => {
+    setActionError(null);
+    setUpdatingId(orderId);
+    try {
+      const res = await fetch(`/api/store-owner/orders/${orderId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fulfillmentStatus: nextStatus }),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to update order fulfillment status.');
+      }
+      const data = await res.json();
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId ? { ...o, fulfillmentStatus: data.order.fulfillmentStatus } : o
+        )
+      );
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Error updating order status.');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -153,6 +185,13 @@ export default function StoreOwnerReservationsPage() {
             <span>Cancelled</span>
           </span>
         );
+      case 'EXPIRED':
+        return (
+          <span className="bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1 rounded-full border border-slate-300 flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" />
+            <span>Expired</span>
+          </span>
+        );
       default:
         return null;
     }
@@ -217,6 +256,7 @@ export default function StoreOwnerReservationsPage() {
             { id: 'APPROVED', label: `Approved (${approvedCount})` },
             { id: 'READY_FOR_PICKUP', label: `Ready for Pickup (${readyCount})` },
             { id: 'COMPLETED', label: 'Completed' },
+            { id: 'EXPIRED', label: 'Expired' },
             { id: 'CANCELLED', label: 'Cancelled' },
           ].map((st) => (
             <button
@@ -306,6 +346,27 @@ export default function StoreOwnerReservationsPage() {
                       <p className="text-sm font-extrabold text-emerald-800 mt-1">
                         Total Amount: {formatCurrency(res.totalPrice)}
                       </p>
+                      {(res.advancePaid ?? 0) > 0 && (
+                        <div className="text-xs space-y-0.5 pt-1">
+                          <p className="font-bold text-teal-700">
+                            Advance Paid: {formatCurrency(res.advancePaid || 0)}
+                          </p>
+                          <p className="font-semibold text-slate-700">
+                            Remaining Balance: {formatCurrency(res.remainingBalance || 0)}
+                          </p>
+                          {res.expiresAt && (
+                            <p className="text-amber-700 font-medium">
+                              Expires: {new Date(res.expiresAt).toLocaleString('en-IN')}
+                            </p>
+                          )}
+                          {res.status === 'EXPIRED' && res.refundStatus && (
+                            <p className="text-slate-600 font-medium">
+                              Refund: {res.refundStatus}
+                              {(res.refundAmount || 0) > 0 ? ` (${formatCurrency(res.refundAmount || 0)})` : ''}
+                            </p>
+                          )}
+                        </div>
+                      )}
                       <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5 pt-1">
                         <StoreIcon className="w-3.5 h-3.5 text-slate-400" />
                         <span>{res.storeName}</span>
@@ -426,7 +487,7 @@ export default function StoreOwnerReservationsPage() {
                     )}
 
                     {/* Terminal States */}
-                    {(res.status === 'COMPLETED' || res.status === 'CANCELLED') && (
+                    {(res.status === 'COMPLETED' || res.status === 'CANCELLED' || res.status === 'EXPIRED') && (
                       <span className="text-slate-400 text-xs font-medium italic">
                         No further status actions available
                       </span>
@@ -448,6 +509,76 @@ export default function StoreOwnerReservationsPage() {
             <p className="text-xs text-slate-500">
               There are no customer product holds matching status: <strong className="text-slate-800">{filterStatus}</strong>.
             </p>
+          </div>
+        )}
+
+        {/* STORE ORDERS (BUY NOW & COMPLETED PURCHASES) */}
+        {!loading && !error && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                  Paid Orders
+                </span>
+                <h2 className="text-xl font-extrabold text-slate-900">
+                  Buy Now & Completed Purchases ({orders.length})
+                </h2>
+              </div>
+            </div>
+
+            {orders.length > 0 ? (
+              <div className="space-y-3">
+                {orders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-slate-900">{ord.orderNumber}</span>
+                        <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[10px]">
+                          {ord.orderType === 'RESERVATION_COMPLETION' ? 'Reservation Purchase' : 'Buy Now'}
+                        </span>
+                        <span className="bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded-full text-[10px]">
+                          {ord.fulfillmentStatus.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <p className="font-bold text-slate-900 text-sm">
+                        {ord.productName} × {ord.quantity} — {formatCurrency(ord.amount)}
+                      </p>
+                      <p className="text-slate-500">
+                        Customer: <strong className="text-slate-700">{ord.userName}</strong> ({ord.userEmail}) • Store: {ord.storeName}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {ord.fulfillmentStatus === 'CONFIRMED' && (
+                        <button
+                          onClick={() => handleOrderFulfillment(ord.id, 'READY_FOR_PICKUP')}
+                          disabled={updatingId === ord.id}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors disabled:opacity-50"
+                        >
+                          Mark Ready for Pickup
+                        </button>
+                      )}
+                      {(ord.fulfillmentStatus === 'CONFIRMED' || ord.fulfillmentStatus === 'READY_FOR_PICKUP') && (
+                        <button
+                          onClick={() => handleOrderFulfillment(ord.id, 'PICKED_UP')}
+                          disabled={updatingId === ord.id}
+                          className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition-colors disabled:opacity-50"
+                        >
+                          Confirm Pickup / Fulfilled
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">
+                No paid Buy Now or completed reservation orders for your stores yet.
+              </p>
+            )}
           </div>
         )}
 
