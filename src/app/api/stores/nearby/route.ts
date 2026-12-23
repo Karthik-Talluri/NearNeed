@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import { calculateHaversineDistanceKm, parseValidCoordinates } from '@/lib/geo';
 
 export const dynamic = 'force-dynamic';
@@ -189,7 +189,12 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('Nearby stores API error:', error);
     return NextResponse.json(
-      { error: 'An unexpected error occurred while fetching nearby stores.' },
+      {
+        error: getSafeDatabaseErrorMessage(
+          error,
+          'An unexpected error occurred while fetching nearby stores.'
+        ),
+      },
       { status: 500 }
     );
   }
