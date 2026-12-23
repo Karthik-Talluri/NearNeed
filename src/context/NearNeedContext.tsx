@@ -178,70 +178,58 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [stores]);
 
   const switchRole = (role: UserRole) => {
-    const targetUser = users.find((u) => u.role === role);
-    if (targetUser) {
-      setCurrentUser(targetUser);
-      setIsAuthenticated(true);
-    } else {
-      setCurrentUser({
-        ...currentUser,
-        role,
-        name: role === 'ADMIN' ? 'Admin User' : role === 'STORE_OWNER' ? 'Store Owner' : 'Customer User',
-      });
-      setIsAuthenticated(true);
-    }
+    // Role is determined by the authenticated server-side session; never spoof auth client-side.
+    if (isAuthenticated) return;
+    setCurrentUser((prev) => ({
+      ...prev,
+      role,
+    }));
   };
 
   const loginUser = async (email: string, password?: string): Promise<User | null> => {
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: password || 'password123' }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.user) {
-          setCurrentUser(data.user);
-          setIsAuthenticated(true);
-          const isOwner = data.user.role === 'STORE_OWNER';
-          await loadDatabaseStores(isOwner);
-          await loadDatabaseProducts(isOwner);
-          await loadDatabaseReservations(isOwner);
-          return data.user;
-        }
-      }
-      return null;
-    } catch (err) {
-      console.error('Login failed:', err);
-      return null;
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: password || '' }),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Invalid email address or password.');
     }
+    const data = await res.json();
+    if (data.user) {
+      setCurrentUser(data.user);
+      setIsAuthenticated(true);
+      const isOwner = data.user.role === 'STORE_OWNER';
+      await loadDatabaseStores(isOwner);
+      await loadDatabaseProducts(isOwner);
+      await loadDatabaseReservations(isOwner);
+      return data.user;
+    }
+    return null;
   };
 
   const registerUser = async (userData: Partial<User> & { password?: string }): Promise<User | null> => {
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.user) {
-          setCurrentUser(data.user);
-          setIsAuthenticated(true);
-          const isOwner = data.user.role === 'STORE_OWNER';
-          await loadDatabaseStores(isOwner);
-          await loadDatabaseProducts(isOwner);
-          await loadDatabaseReservations(isOwner);
-          return data.user;
-        }
-      }
-      return null;
-    } catch (err) {
-      console.error('Registration failed:', err);
-      return null;
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Registration failed.');
     }
+    const data = await res.json();
+    if (data.user) {
+      setCurrentUser(data.user);
+      setIsAuthenticated(true);
+      const isOwner = data.user.role === 'STORE_OWNER';
+      await loadDatabaseStores(isOwner);
+      await loadDatabaseProducts(isOwner);
+      await loadDatabaseReservations(isOwner);
+      return data.user;
+    }
+    return null;
   };
 
   const logoutUser = async (): Promise<void> => {

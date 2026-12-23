@@ -8,9 +8,9 @@ import { MapPin, Mail, Lock, LogIn, Sparkles } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginUser, switchRole } = useNearNeed();
-  const [email, setEmail] = useState('alex.customer@nearneed.com');
-  const [password, setPassword] = useState('password123');
+  const { loginUser } = useNearNeed();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -31,14 +31,14 @@ export default function LoginPage() {
       } else {
         setErrorMsg('Invalid email address or password. Please try again.');
       }
-    } catch (err) {
-      setErrorMsg('An unexpected error occurred. Please try again.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickDemoLogin = async (userEmail: string, role: any) => {
+  const handleQuickDemoLogin = async (userEmail: string) => {
     setEmail(userEmail);
     setPassword('password123');
     setIsLoading(true);
@@ -46,10 +46,9 @@ export default function LoginPage() {
     try {
       const user = await loginUser(userEmail, 'password123');
       if (user) {
-        switchRole(role);
-        if (role === 'STORE_OWNER') {
+        if (user.role === 'STORE_OWNER') {
           router.push('/store-owner/dashboard');
-        } else if (role === 'ADMIN') {
+        } else if (user.role === 'ADMIN') {
           router.push('/admin/dashboard');
         } else {
           router.push('/');
@@ -57,8 +56,8 @@ export default function LoginPage() {
       } else {
         setErrorMsg(`Account ${userEmail} not found in database. Please register a new account.`);
       }
-    } catch (err) {
-      setErrorMsg('Quick login failed. Please try manual login or registration.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Quick login failed. Please try manual login or registration.');
     } finally {
       setIsLoading(false);
     }
@@ -145,7 +144,7 @@ export default function LoginPage() {
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('alex.customer@nearneed.com', 'CUSTOMER')}
+                onClick={() => handleQuickDemoLogin('alex.customer@nearneed.com')}
                 className="w-full p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/60 text-emerald-900 text-xs font-bold text-left flex items-center justify-between transition-colors"
               >
                 <span>Log in as Customer (Alex Morgan)</span>
@@ -154,7 +153,7 @@ export default function LoginPage() {
 
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('marcus.owner@nearneed.com', 'STORE_OWNER')}
+                onClick={() => handleQuickDemoLogin('marcus.owner@nearneed.com')}
                 className="w-full p-2.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100/60 text-teal-900 text-xs font-bold text-left flex items-center justify-between transition-colors"
               >
                 <span>Log in as Store Owner (Marcus Vance)</span>
@@ -163,7 +162,7 @@ export default function LoginPage() {
 
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('admin@nearneed.com', 'ADMIN')}
+                onClick={() => handleQuickDemoLogin('admin@nearneed.com')}
                 className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold text-left flex items-center justify-between transition-colors"
               >
                 <span>Log in as Platform Admin</span>

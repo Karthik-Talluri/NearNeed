@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, sanitizeUser } from '@/lib/auth';
 import { Role } from '@prisma/client';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { name, email, password, role, phone, address, city } = body;
+    const body = await request.json().catch(() => ({}));
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const { role, phone, address, city } = body;
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -15,8 +18,15 @@ export async function POST(request: Request) {
       );
     }
 
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: 'Password must be at least 6 characters long' },
+        { status: 400 }
+      );
+    }
+
     const existingUser = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email },
     });
 
     if (existingUser) {
@@ -40,12 +50,12 @@ export async function POST(request: Request) {
     const newUser = await prisma.user.create({
       data: {
         name,
-        email: email.toLowerCase(),
+        email,
         password: hashedPassword,
         role: requestedRole,
-        phone: phone || null,
-        address: address || null,
-        city: city || 'Chennai, Tamil Nadu',
+        phone: typeof phone === 'string' && phone.trim() ? phone.trim() : null,
+        address: typeof address === 'string' && address.trim() ? address.trim() : null,
+        city: typeof city === 'string' && city.trim() ? city.trim() : 'Chennai, Tamil Nadu',
       },
     });
 
@@ -61,7 +71,12 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Registration error:', error);
     return NextResponse.json(
-      { error: 'Failed to create account. Please try again.' },
+      {
+        error: getSafeDatabaseErrorMessage(
+          error,
+          'Failed to create account. Please try again.'
+        ),
+      },
       { status: 500 }
     );
   }

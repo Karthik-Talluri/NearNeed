@@ -43,7 +43,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
     setIsSubmitting(true);
 
     try {
-      let res = await fetch('/api/reservations', {
+      const res = await fetch('/api/reservations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -55,22 +55,8 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         }),
       });
 
-      // Handle unauthenticated state by logging in default customer session
       if (res.status === 401) {
-        const loggedIn = await loginUser('alex.customer@nearneed.com', 'password123');
-        if (loggedIn) {
-          res = await fetch('/api/reservations', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              productId: product.id,
-              quantity,
-              pickupDate,
-              pickupTime,
-              notes,
-            }),
-          });
-        }
+        throw new Error('Please sign in to your account to reserve this product.');
       }
 
       if (!res.ok) {

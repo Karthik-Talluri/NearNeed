@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { CATEGORIES } from '@/lib/mockData';
@@ -8,7 +8,17 @@ import { Store as StoreIcon, MapPin, Phone, Clock, FileText, ArrowLeft, Image as
 
 export default function StoreRegistrationPage() {
   const router = useRouter();
-  const { addStore, currentUser, switchRole } = useNearNeed();
+  const { addStore, currentUser, isAuthenticated, isAuthLoaded } = useNearNeed();
+
+  useEffect(() => {
+    if (isAuthLoaded) {
+      if (!isAuthenticated) {
+        router.push('/login');
+      } else if (currentUser.role !== 'STORE_OWNER') {
+        router.push('/');
+      }
+    }
+  }, [isAuthLoaded, isAuthenticated, currentUser, router]);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -29,9 +39,6 @@ export default function StoreRegistrationPage() {
     setErrorMsg('');
 
     try {
-      // Switch active role to STORE_OWNER
-      switchRole('STORE_OWNER');
-
       const newStore = await addStore({
         ownerId: currentUser.id,
         name,

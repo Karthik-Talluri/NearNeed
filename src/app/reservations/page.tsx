@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { formatCurrency } from '@/lib/formatters';
 import { Reservation, ReservationStatus } from '@/types';
@@ -17,7 +18,8 @@ import {
 } from 'lucide-react';
 
 export default function CustomerReservationsPage() {
-  const { currentUser, loginUser } = useNearNeed();
+  const router = useRouter();
+  const { isAuthenticated, isAuthLoaded } = useNearNeed();
   const [activeTab, setActiveTab] = useState<'ALL' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'>('ACTIVE');
   
   // API state
@@ -26,18 +28,15 @@ export default function CustomerReservationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-  const fetchReservations = async () => {
+  const fetchReservations = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      let res = await fetch('/api/reservations');
+      const res = await fetch('/api/reservations');
 
-      // Auto-authenticate default customer alex.customer@nearneed.com if session expired
       if (res.status === 401) {
-        const loggedIn = await loginUser('alex.customer@nearneed.com', 'password123');
-        if (loggedIn) {
-          res = await fetch('/api/reservations');
-        }
+        router.push('/login');
+        return;
       }
 
       if (!res.ok) {
@@ -47,17 +46,23 @@ export default function CustomerReservationsPage() {
 
       const data = await res.json();
       setDbReservations(data.reservations || []);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching reservations:', err);
-      setError(err.message || 'Unable to load reservations from database.');
+      setError(err instanceof Error ? err.message : 'Unable to load reservations from database.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
-    fetchReservations();
-  }, []);
+    if (isAuthLoaded) {
+      if (!isAuthenticated) {
+        router.push('/login');
+      } else {
+        fetchReservations();
+      }
+    }
+  }, [isAuthLoaded, isAuthenticated, router, fetchReservations]);
 
   const handleCancelReservation = async (reservationId: string) => {
     if (!confirm('Are you sure you want to cancel this hold reservation?')) return;

@@ -1,13 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { StoreCard } from '@/components/StoreCard';
 import { User, MapPin, Mail, Phone, Heart, Settings, ShieldCheck, LogOut } from 'lucide-react';
 
 export default function CustomerProfilePage() {
-  const { currentUser, stores, logoutUser, userLocation, setUserLocation } = useNearNeed();
+  const router = useRouter();
+  const { currentUser, isAuthenticated, isAuthLoaded, stores, userLocation } = useNearNeed();
   const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    if (isAuthLoaded && !isAuthenticated) {
+      router.push('/login');
+    }
+  }, [isAuthLoaded, isAuthenticated, router]);
   
   const [name, setName] = useState(currentUser.name);
   const [phone, setPhone] = useState(currentUser.phone || '');

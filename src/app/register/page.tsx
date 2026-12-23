@@ -26,7 +26,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const success = await registerUser({
+      const createdUser = await registerUser({
         name,
         email,
         password,
@@ -36,17 +36,17 @@ export default function RegisterPage() {
         city: 'Chennai, Tamil Nadu',
       });
 
-      if (success) {
-        if (role === 'STORE_OWNER') {
+      if (createdUser) {
+        if (createdUser.role === 'STORE_OWNER') {
           router.push('/store-owner/dashboard');
         } else {
           router.push('/');
         }
       } else {
-        setErrorMsg('Registration failed. An account with this email may already exist.');
+        setErrorMsg('Registration failed. Please check your details and try again.');
       }
-    } catch (err) {
-      setErrorMsg('An unexpected error occurred during registration.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'An unexpected error occurred during registration.');
     } finally {
       setIsLoading(false);
     }
