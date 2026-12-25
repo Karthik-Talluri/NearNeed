@@ -1,14 +1,33 @@
 import { NextResponse } from 'next/server';
 import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
-import { comparePassword, setSessionCookie, sanitizeUser } from '@/lib/auth';
+import {
+  comparePassword,
+  setSessionCookie,
+  sanitizeUser,
+  isDemoAuthEnabled,
+} from '@/lib/auth';
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
+
+const DEMO_DEFAULT_NAMES: Record<string, string> = {
+  CUSTOMER: 'Demo Customer',
+  STORE_OWNER: 'Demo Store Owner',
+  ADMIN: 'Demo Admin',
+};
+
+const DEMO_USER_IDS: Record<string, string> = {
+  CUSTOMER: 'demo-customer',
+  STORE_OWNER: 'demo-store-owner',
+  ADMIN: 'demo-admin',
+};
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = typeof body.password === 'string' ? body.password : '';
+    const demoMode = Boolean(body.demoMode);
+    const demoRole = typeof body.demoRole === 'string' ? body.demoRole.toUpperCase() : '';
 
     if (!email || !password) {
       return NextResponse.json(
@@ -24,6 +43,36 @@ export async function POST(request: Request) {
       );
     }
 
+    // Development-only demo authentication (strictly disabled in production)
+    if (demoMode && isDemoAuthEnabled()) {
+      const resolvedRole = ['CUSTOMER', 'STORE_OWNER', 'ADMIN'].includes(demoRole)
+        ? demoRole
+        : 'CUSTOMER';
+      const localPart = email.split('@')[0] || 'demo';
+      const displayName =
+        DEMO_DEFAULT_NAMES[resolvedRole] ||
+        localPart.charAt(0).toUpperCase() + localPart.slice(1);
+      const demoUser = {
+        id: DEMO_USER_IDS[resolvedRole] || `demo-${resolvedRole.toLowerCase()}`,
+        email,
+        name: displayName,
+        role: resolvedRole,
+        city: 'Chennai, Tamil Nadu',
+        isDemo: true,
+      };
+
+      await setSessionCookie({
+        userId: demoUser.id,
+        email: demoUser.email,
+        role: demoUser.role,
+        name: demoUser.name,
+        isDemo: true,
+      });
+
+      return NextResponse.json({ user: demoUser, isDemo: true }, { status: 200 });
+    }
+
+    // Standard production authentication against PostgreSQL
     const user = await prisma.user.findUnique({
       where: { email },
     });

@@ -8,9 +8,14 @@ interface NearNeedContextType {
   currentUser: User;
   isAuthenticated: boolean;
   isAuthLoaded: boolean;
+  demoModeEnabled: boolean;
   users: User[];
   switchRole: (role: UserRole) => void;
-  loginUser: (email: string, password?: string) => Promise<User | null>;
+  loginUser: (
+    email: string,
+    password?: string,
+    options?: { demoMode?: boolean; demoRole?: UserRole }
+  ) => Promise<User | null>;
   registerUser: (userData: Partial<User> & { password?: string }) => Promise<User | null>;
   logoutUser: () => Promise<void>;
   
@@ -83,6 +88,7 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [currentUser, setCurrentUser] = useState<User>(INITIAL_USERS[0]); // Customer by default
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isAuthLoaded, setIsAuthLoaded] = useState<boolean>(false);
+  const [demoModeEnabled, setDemoModeEnabled] = useState<boolean>(false);
   const [stores, setStores] = useState<Store[]>(INITIAL_STORES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [reservations, setReservations] = useState<Reservation[]>(INITIAL_RESERVATIONS);
@@ -195,6 +201,7 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const res = await fetch('/api/auth/me');
         if (res.ok) {
           const data = await res.json();
+          setDemoModeEnabled(Boolean(data.demoModeEnabled));
           if (data.user) {
             setCurrentUser(data.user);
             setIsAuthenticated(true);
@@ -249,11 +256,19 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
   };
 
-  const loginUser = async (email: string, password?: string): Promise<User | null> => {
+  const loginUser = async (
+    email: string,
+    password?: string,
+    options?: { demoMode?: boolean; demoRole?: UserRole }
+  ): Promise<User | null> => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: password || '' }),
+      body: JSON.stringify({
+        email,
+        password: password || '',
+        ...(options?.demoMode ? { demoMode: true, demoRole: options.demoRole } : {}),
+      }),
     });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
@@ -542,6 +557,7 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         currentUser,
         isAuthenticated,
         isAuthLoaded,
+        demoModeEnabled,
         users,
         switchRole,
         loginUser,

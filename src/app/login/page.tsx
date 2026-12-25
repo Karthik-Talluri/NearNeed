@@ -4,7 +4,8 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
-import { MapPin, Mail, Lock, LogIn, Sparkles, Info } from 'lucide-react';
+import { UserRole } from '@/types';
+import { MapPin, Mail, Lock, LogIn, Sparkles, Info, UserCheck, Store, ShieldAlert } from 'lucide-react';
 
 function getDestinationForRole(role: string, requestedRedirect: string | null): string {
   if (requestedRedirect) {
@@ -27,8 +28,16 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedRedirect = searchParams.get('redirect');
-  const { loginUser } = useNearNeed();
+  const { loginUser, demoModeEnabled } = useNearNeed();
 
+  const initialDemoRole: UserRole =
+    requestedRedirect?.startsWith('/admin')
+      ? 'ADMIN'
+      : requestedRedirect?.startsWith('/store')
+      ? 'STORE_OWNER'
+      : 'CUSTOMER';
+
+  const [demoRole, setDemoRole] = useState<UserRole>(initialDemoRole);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -39,7 +48,11 @@ function LoginContent() {
     setErrorMsg('');
     setIsLoading(true);
     try {
-      const user = await loginUser(email, password);
+      const user = await loginUser(
+        email,
+        password,
+        demoModeEnabled ? { demoMode: true, demoRole } : undefined
+      );
       if (user) {
         router.push(getDestinationForRole(user.role, requestedRedirect));
       } else {
@@ -52,13 +65,18 @@ function LoginContent() {
     }
   };
 
-  const handleQuickDemoLogin = async (userEmail: string) => {
+  const handleQuickDemoLogin = async (userEmail: string, role: UserRole) => {
     setEmail(userEmail);
     setPassword('password123');
+    setDemoRole(role);
     setIsLoading(true);
     setErrorMsg('');
     try {
-      const user = await loginUser(userEmail, 'password123');
+      const user = await loginUser(
+        userEmail,
+        'password123',
+        demoModeEnabled ? { demoMode: true, demoRole: role } : undefined
+      );
       if (user) {
         router.push(getDestinationForRole(user.role, requestedRedirect));
       } else {
@@ -90,14 +108,26 @@ function LoginContent() {
 
         {/* Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xl space-y-6">
-          {requestedRedirect && (
+          {demoModeEnabled && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="block">Development Demo Mode Enabled</strong>
+                <span className="text-emerald-800">
+                  Select a role below and sign in with any valid email address and any non-empty password.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {requestedRedirect && !demoModeEnabled && (
             <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 flex items-start gap-2">
               <Info className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
               <span>
                 {requestedRedirect.startsWith('/store')
                   ? 'Please sign in with a Store Owner account to open the Store Owner View.'
                   : requestedRedirect.startsWith('/admin')
-                  ? 'Please sign in with an Admin account to open the Admin View.'
+                  ? 'Please sign in with an Admin account to open the Admin Portal.'
                   : 'Please sign in to continue.'}
               </span>
             </div>
@@ -107,6 +137,35 @@ function LoginContent() {
             {errorMsg && (
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700">
                 {errorMsg}
+              </div>
+            )}
+
+            {demoModeEnabled && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Demo Access Role
+                </label>
+                <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                  {[
+                    { role: 'CUSTOMER' as UserRole, label: 'Customer', icon: <UserCheck className="w-3.5 h-3.5" /> },
+                    { role: 'STORE_OWNER' as UserRole, label: 'Store', icon: <Store className="w-3.5 h-3.5" /> },
+                    { role: 'ADMIN' as UserRole, label: 'Admin', icon: <ShieldAlert className="w-3.5 h-3.5" /> },
+                  ].map((item) => (
+                    <button
+                      key={item.role}
+                      type="button"
+                      onClick={() => setDemoRole(item.role)}
+                      className={`py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                        demoRole === item.role
+                          ? 'bg-white text-emerald-800 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -120,6 +179,7 @@ function LoginContent() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   required
                 />
@@ -136,6 +196,7 @@ function LoginContent() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   required
                 />
@@ -161,8 +222,9 @@ function LoginContent() {
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('alex.customer@nearneed.com')}
-                className="w-full p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/60 text-emerald-900 text-xs font-bold text-left flex items-center justify-between transition-colors"
+                disabled={isLoading}
+                onClick={() => handleQuickDemoLogin('alex.customer@nearneed.com', 'CUSTOMER')}
+                className="w-full p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/60 text-emerald-900 text-xs font-bold text-left flex items-center justify-between transition-colors disabled:opacity-50"
               >
                 <span>Log in as Customer (Alex Morgan)</span>
                 <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
@@ -170,8 +232,9 @@ function LoginContent() {
 
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('marcus.owner@nearneed.com')}
-                className="w-full p-2.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100/60 text-teal-900 text-xs font-bold text-left flex items-center justify-between transition-colors"
+                disabled={isLoading}
+                onClick={() => handleQuickDemoLogin('marcus.owner@nearneed.com', 'STORE_OWNER')}
+                className="w-full p-2.5 rounded-xl border border-teal-200 bg-teal-50/60 hover:bg-teal-100/60 text-teal-900 text-xs font-bold text-left flex items-center justify-between transition-colors disabled:opacity-50"
               >
                 <span>Log in as Store Owner (Marcus Vance)</span>
                 <Sparkles className="w-3.5 h-3.5 text-teal-600" />
@@ -179,8 +242,9 @@ function LoginContent() {
 
               <button
                 type="button"
-                onClick={() => handleQuickDemoLogin('admin@nearneed.com')}
-                className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold text-left flex items-center justify-between transition-colors"
+                disabled={isLoading}
+                onClick={() => handleQuickDemoLogin('admin@nearneed.com', 'ADMIN')}
+                className="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold text-left flex items-center justify-between transition-colors disabled:opacity-50"
               >
                 <span>Log in as Platform Admin</span>
                 <Sparkles className="w-3.5 h-3.5 text-slate-600" />

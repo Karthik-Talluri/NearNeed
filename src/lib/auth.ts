@@ -9,6 +9,19 @@ export interface TokenPayload {
   userId: string;
   email: string;
   role: string;
+  isDemo?: boolean;
+  name?: string;
+}
+
+/**
+ * Demo authentication is strictly restricted to non-production environments
+ * (NODE_ENV === 'development' or explicit ENABLE_DEMO_AUTH === 'true' outside Vercel production).
+ */
+export function isDemoAuthEnabled(): boolean {
+  if (process.env.VERCEL_ENV === 'production') {
+    return false;
+  }
+  return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEMO_AUTH === 'true';
 }
 
 export async function hashPassword(password: string): Promise<string> {

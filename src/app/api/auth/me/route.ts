@@ -1,15 +1,38 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionUser, sanitizeUser } from '@/lib/auth';
+import { getSessionUser, sanitizeUser, isDemoAuthEnabled } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const demoModeEnabled = isDemoAuthEnabled();
+
   try {
     const session = await getSessionUser();
 
     if (!session) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return NextResponse.json({ user: null, demoModeEnabled }, { status: 200 });
+    }
+
+    // Handle development-only demo session without requiring a DB user record
+    if (session.isDemo) {
+      if (!demoModeEnabled) {
+        return NextResponse.json({ user: null, demoModeEnabled: false }, { status: 200 });
+      }
+      return NextResponse.json(
+        {
+          user: {
+            id: session.userId,
+            email: session.email,
+            name: session.name || 'Demo User',
+            role: session.role,
+            city: 'Chennai, Tamil Nadu',
+            isDemo: true,
+          },
+          demoModeEnabled,
+        },
+        { status: 200 }
+      );
     }
 
     const user = await prisma.user.findUnique({
@@ -17,13 +40,13 @@ export async function GET() {
     });
 
     if (!user) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return NextResponse.json({ user: null, demoModeEnabled }, { status: 200 });
     }
 
     const safeUser = sanitizeUser(user);
-    return NextResponse.json({ user: safeUser }, { status: 200 });
+    return NextResponse.json({ user: safeUser, demoModeEnabled }, { status: 200 });
   } catch (error) {
     console.error('Auth me error:', error);
-    return NextResponse.json({ user: null }, { status: 200 });
+    return NextResponse.json({ user: null, demoModeEnabled }, { status: 200 });
   }
 }
