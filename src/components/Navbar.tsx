@@ -94,9 +94,9 @@ export const Navbar: React.FC = () => {
               {isCustomer && (
                 <>
                   <Link
-                    href="/"
+                    href={isAuthenticated ? '/customer' : '/'}
                     className={`px-3 py-2 rounded-lg transition-colors ${
-                      pathname === '/' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/' || pathname === '/customer' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     Home
@@ -117,29 +117,31 @@ export const Navbar: React.FC = () => {
                   >
                     Nearby Stores
                   </Link>
-                  <Link
-                    href="/reservations"
-                    className={`relative px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                    }`}
-                  >
-                    <CalendarCheck className="w-4 h-4" />
-                    <span>My Reservations</span>
-                    {activeReservationsCount > 0 && (
-                      <span className="bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">
-                        {activeReservationsCount}
-                      </span>
-                    )}
-                  </Link>
+                  {isAuthenticated && (
+                    <Link
+                      href="/reservations"
+                      className={`relative px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+                        pathname === '/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      }`}
+                    >
+                      <CalendarCheck className="w-4 h-4" />
+                      <span>My Reservations</span>
+                      {activeReservationsCount > 0 && (
+                        <span className="bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">
+                          {activeReservationsCount}
+                        </span>
+                      )}
+                    </Link>
+                  )}
                 </>
               )}
 
               {isStoreOwner && (
                 <>
                   <Link
-                    href="/store-owner/dashboard"
+                    href="/store"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/store-owner/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/store' || pathname === '/store-owner/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <LayoutDashboard className="w-4 h-4" />
@@ -178,9 +180,9 @@ export const Navbar: React.FC = () => {
               {isAdmin && (
                 <>
                   <Link
-                    href="/admin/dashboard"
+                    href="/admin"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                      pathname === '/admin/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                      pathname === '/admin' || pathname === '/admin/dashboard' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
                   >
                     <LayoutDashboard className="w-4 h-4" />
@@ -222,7 +224,7 @@ export const Navbar: React.FC = () => {
               {isAuthenticated && currentUser ? (
                 <div className="flex items-center gap-3">
                   <Link
-                    href={isStoreOwner ? '/store-owner/profile' : isCustomer ? '/profile' : '/admin/dashboard'}
+                    href={isStoreOwner ? '/store-owner/profile' : isCustomer ? '/profile' : '/admin'}
                     className="flex items-center gap-2.5 px-3 py-1.5 rounded-full hover:bg-slate-100 transition-colors border border-slate-200/80"
                   >
                     {currentUser.avatarUrl ? (
@@ -302,7 +304,7 @@ export const Navbar: React.FC = () => {
             {isCustomer && (
               <>
                 <Link
-                  href="/"
+                  href={isAuthenticated ? '/customer' : '/'}
                   onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
                 >
@@ -322,27 +324,31 @@ export const Navbar: React.FC = () => {
                 >
                   Nearby Stores
                 </Link>
-                <Link
-                  href="/reservations"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
-                >
-                  My Reservations ({activeReservationsCount})
-                </Link>
-                <Link
-                  href="/profile"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
-                >
-                  Profile & Settings
-                </Link>
+                {isAuthenticated && (
+                  <>
+                    <Link
+                      href="/reservations"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
+                    >
+                      My Reservations ({activeReservationsCount})
+                    </Link>
+                    <Link
+                      href="/profile"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
+                    >
+                      Profile & Settings
+                    </Link>
+                  </>
+                )}
               </>
             )}
 
             {isStoreOwner && (
               <>
                 <Link
-                  href="/store-owner/dashboard"
+                  href="/store"
                   onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
                 >
@@ -382,7 +388,7 @@ export const Navbar: React.FC = () => {
             {isAdmin && (
               <>
                 <Link
-                  href="/admin/dashboard"
+                  href="/admin"
                   onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2 rounded-lg text-slate-700 font-medium hover:bg-slate-100"
                 >

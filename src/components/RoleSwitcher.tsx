@@ -1,12 +1,20 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { UserRole } from '@/types';
 import { UserCheck, Store, ShieldAlert, Sparkles } from 'lucide-react';
 
+const ROLE_PANEL_PATH: Record<UserRole, string> = {
+  CUSTOMER: '/customer',
+  STORE_OWNER: '/store',
+  ADMIN: '/admin',
+};
+
 export const RoleSwitcher: React.FC = () => {
-  const { currentUser, switchRole } = useNearNeed();
+  const router = useRouter();
+  const { currentUser, isAuthenticated } = useNearNeed();
 
   const roles: { role: UserRole; label: string; icon: React.ReactNode; color: string }[] = [
     {
@@ -29,25 +37,41 @@ export const RoleSwitcher: React.FC = () => {
     },
   ];
 
+  const handlePanelSwitch = (targetRole: UserRole) => {
+    const targetPath = ROLE_PANEL_PATH[targetRole];
+    if (isAuthenticated && currentUser.role === targetRole) {
+      router.push(targetPath);
+      return;
+    }
+    router.push(`/login?redirect=${encodeURIComponent(targetPath)}`);
+  };
+
   return (
     <div className="bg-emerald-950 text-emerald-100 text-xs py-2 px-4 border-b border-emerald-900">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-medium">
           <span className="flex items-center gap-1.5 bg-emerald-800/60 text-emerald-200 px-2 py-0.5 rounded-full text-[11px]">
-            <Sparkles className="w-3 h-3 text-emerald-400" /> Demo Role Switcher
+            <Sparkles className="w-3 h-3 text-emerald-400" /> Panel Switcher
           </span>
           <span className="hidden md:inline text-emerald-300/80">
-            Currently logged in as: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role})
+            {isAuthenticated ? (
+              <>
+                Signed in as: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role})
+              </>
+            ) : (
+              'Not signed in — select a panel to sign in'
+            )}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 bg-emerald-900/60 p-1 rounded-lg border border-emerald-800">
           {roles.map((r) => {
-            const isActive = currentUser.role === r.role;
+            const isActive = isAuthenticated && currentUser.role === r.role;
             return (
               <button
                 key={r.role}
-                onClick={() => switchRole(r.role)}
+                type="button"
+                onClick={() => handlePanelSwitch(r.role)}
                 className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all font-medium ${
                   isActive
                     ? r.color

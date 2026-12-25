@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { 
   ShieldAlert, 
@@ -17,7 +18,22 @@ import {
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
-  const { users, stores, products, reservations } = useNearNeed();
+  const router = useRouter();
+  const { users, stores, products, reservations, currentUser, isAuthenticated, isAuthLoaded } = useNearNeed();
+
+  useEffect(() => {
+    if (isAuthLoaded) {
+      if (!isAuthenticated) {
+        router.push('/login?redirect=/admin');
+      } else if (currentUser.role !== 'ADMIN') {
+        router.push(currentUser.role === 'STORE_OWNER' ? '/store' : '/customer');
+      }
+    }
+  }, [isAuthLoaded, isAuthenticated, currentUser, router]);
+
+  if (!isAuthLoaded || !isAuthenticated || currentUser.role !== 'ADMIN') {
+    return null;
+  }
 
   const customerCount = users.filter((u) => u.role === 'CUSTOMER').length;
   const storeOwnerCount = users.filter((u) => u.role === 'STORE_OWNER').length;
