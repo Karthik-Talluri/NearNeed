@@ -2,24 +2,25 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
-import { 
-  ShieldAlert, 
-  Users, 
-  Store as StoreIcon, 
-  Package, 
-  CalendarCheck, 
-  BarChart3, 
-  TrendingUp, 
-  BadgeCheck, 
-  ArrowRight,
-  ShieldCheck
+import {
+  INITIAL_USERS,
+  INITIAL_STORES,
+  INITIAL_PRODUCTS,
+  INITIAL_RESERVATIONS,
+} from '@/lib/mockData';
+import {
+  Users,
+  Store as StoreIcon,
+  Package,
+  CalendarCheck,
+  BarChart3,
+  ArrowLeft,
+  ShieldAlert,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
-  const router = useRouter();
-  const { users: ctxUsers, stores: ctxStores, products: ctxProducts, reservations: ctxReservations, currentUser, isAuthenticated, isAuthLoaded } = useNearNeed();
+  const { currentUser, isAuthenticated, isAuthLoaded, demoModeEnabled } = useNearNeed();
 
   const [overview, setOverview] = useState<{
     users: Array<{ role: string }>;
@@ -27,22 +28,16 @@ export default function AdminDashboardPage() {
     products: Array<{ isActive: boolean }>;
     reservations: Array<unknown>;
   } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isAuthorizedAdmin = isAuthenticated && currentUser.role === 'ADMIN';
 
   const loadAdminOverview = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/admin/overview');
-      if (res.status === 401) {
-        router.push('/portal-login?redirect=/admin');
-        return;
-      }
-      if (res.status === 403) {
-        router.push('/');
-        return;
-      }
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Failed to load admin overview.');
@@ -54,37 +49,41 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
-    if (isAuthLoaded) {
-      if (!isAuthenticated) {
-        router.push('/portal-login?redirect=/admin');
-      } else if (currentUser.role !== 'ADMIN') {
-        router.push(currentUser.role === 'STORE_OWNER' ? '/store' : '/customer');
-      } else {
-        void loadAdminOverview();
-      }
+    if (isAuthLoaded && isAuthorizedAdmin) {
+      void loadAdminOverview();
     }
-  }, [isAuthLoaded, isAuthenticated, currentUser, router, loadAdminOverview]);
+  }, [isAuthLoaded, isAuthorizedAdmin, loadAdminOverview]);
 
-  if (!isAuthLoaded || !isAuthenticated || currentUser.role !== 'ADMIN') {
+  // In production, never expose admin data or demo view without ADMIN authorization
+  if (isAuthLoaded && !isAuthorizedAdmin && !demoModeEnabled) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500 font-medium">
-            {!isAuthLoaded ? 'Verifying admin session...' : 'Redirecting...'}
+        <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md w-full text-center space-y-4 shadow-sm">
+          <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto" />
+          <h1 className="text-xl font-extrabold text-slate-900">Admin Access Restricted</h1>
+          <p className="text-xs text-slate-500">
+            This portal is restricted to authorized platform administrators.
           </p>
+          <Link
+            href="/customer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
         </div>
       </div>
     );
   }
 
-  const users = overview?.users || ctxUsers;
-  const stores = overview?.stores || ctxStores;
-  const products = overview?.products || ctxProducts;
-  const reservations = overview?.reservations || ctxReservations;
+  // Use real DB data when authenticated as ADMIN; use mock data in dev demo mode
+  const users = overview?.users || INITIAL_USERS;
+  const stores = overview?.stores || INITIAL_STORES;
+  const products = overview?.products || INITIAL_PRODUCTS;
+  const reservations = overview?.reservations || INITIAL_RESERVATIONS;
 
   const customerCount = users.filter((u) => u.role === 'CUSTOMER').length;
   const storeOwnerCount = users.filter((u) => u.role === 'STORE_OWNER').length;
@@ -94,8 +93,6 @@ export default function AdminDashboardPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Admin Header */}
         {error && (
           <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-800">
             <span>{error}</span>
@@ -109,11 +106,12 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        {/* Admin Header */}
         <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="bg-emerald-500 text-slate-950 font-extrabold text-[11px] px-2.5 py-0.5 rounded-md uppercase tracking-wider">
-                System Administrator
+                {isAuthorizedAdmin ? 'System Administrator' : 'Demo Admin View (Development Only)'}
               </span>
               <span className="text-xs text-slate-400">Platform Control Hub</span>
             </div>
@@ -125,7 +123,14 @@ export default function AdminDashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/customer"
+              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Home</span>
+            </Link>
             <Link
               href="/admin/reports"
               className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors shadow-md"
@@ -138,8 +143,10 @@ export default function AdminDashboardPage() {
 
         {/* Global Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex items-center justify-between">
+          <Link
+            href="/admin/users"
+            className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between"
+          >
             <div>
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Users</span>
               <h3 className="text-3xl font-extrabold text-slate-900 mt-1">{users.length}</h3>
@@ -150,27 +157,30 @@ export default function AdminDashboardPage() {
             <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
               <Users className="w-6 h-6" />
             </div>
-          </div>
+          </Link>
 
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex items-center justify-between">
+          <Link
+            href="/admin/stores"
+            className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center justify-between"
+          >
             <div>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Verified Stores</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stores</span>
               <h3 className="text-3xl font-extrabold text-slate-900 mt-1">{stores.length}</h3>
-              <span className="text-[11px] text-emerald-700 font-semibold block mt-1">
-                {verifiedStoresCount} Verified Partners
+              <span className="text-[11px] text-slate-400 font-medium block mt-1">
+                {verifiedStoresCount} Verified
               </span>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
               <StoreIcon className="w-6 h-6" />
             </div>
-          </div>
+          </Link>
 
           <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Catalog Items</span>
-              <h3 className="text-3xl font-extrabold text-slate-900 mt-1">{products.length}</h3>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Products</span>
+              <h3 className="text-3xl font-extrabold text-slate-900 mt-1">{activeProductsCount}</h3>
               <span className="text-[11px] text-slate-400 font-medium block mt-1">
-                {activeProductsCount} Live Listings
+                {products.length} total listings
               </span>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
@@ -180,69 +190,50 @@ export default function AdminDashboardPage() {
 
           <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">System Holds</span>
-              <h3 className="text-3xl font-extrabold text-emerald-600 mt-1">{reservations.length}</h3>
-              <span className="text-[11px] text-emerald-700 font-semibold block mt-1">
-                Total Reservations Logged
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reservations</span>
+              <h3 className="text-3xl font-extrabold text-slate-900 mt-1">{reservations.length}</h3>
+              <span className="text-[11px] text-slate-400 font-medium block mt-1">
+                Platform-wide holds
               </span>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center">
               <CalendarCheck className="w-6 h-6" />
             </div>
           </div>
-
         </div>
 
-        {/* Quick Management Shortcuts */}
+        {/* Quick Admin Links */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          
-          <Link href="/admin/users" className="group bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-lg hover:border-emerald-400 transition-all">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <Users className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-lg group-hover:text-emerald-700 transition-colors">
-              User Accounts
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              View customer profiles, store owner accounts, role permissions, and access status.
+          <Link
+            href="/admin/users"
+            className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:border-emerald-300 transition-all space-y-2"
+          >
+            <h3 className="font-bold text-slate-900 text-base">Manage Users</h3>
+            <p className="text-xs text-slate-500">
+              View Customer, Store Owner, and Admin accounts.
             </p>
-            <span className="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-4">
-              Manage Users →
-            </span>
           </Link>
 
-          <Link href="/admin/stores" className="group bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-lg hover:border-emerald-400 transition-all">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <StoreIcon className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-lg group-hover:text-emerald-700 transition-colors">
-              Retail Stores
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Verify merchant registrations, manage store active status, and audit locations.
+          <Link
+            href="/admin/stores"
+            className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:border-emerald-300 transition-all space-y-2"
+          >
+            <h3 className="font-bold text-slate-900 text-base">Manage Stores</h3>
+            <p className="text-xs text-slate-500">
+              Review registered storefronts, verification, and active status.
             </p>
-            <span className="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-4">
-              Manage Stores Directory →
-            </span>
           </Link>
 
-          <Link href="/admin/reports" className="group bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-lg hover:border-emerald-400 transition-all">
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-slate-900 text-lg group-hover:text-emerald-700 transition-colors">
-              Analytics & Reports
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Platform-wide search trends, popular product categories, and local pickup metrics.
+          <Link
+            href="/admin/reports"
+            className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:border-emerald-300 transition-all space-y-2"
+          >
+            <h3 className="font-bold text-slate-900 text-base">Analytics &amp; Reports</h3>
+            <p className="text-xs text-slate-500">
+              Inspect platform inventory, reservations, and store coverage.
             </p>
-            <span className="text-xs font-bold text-emerald-700 flex items-center gap-1 mt-4">
-              View Analytics →
-            </span>
           </Link>
-
         </div>
-
       </div>
     </div>
   );

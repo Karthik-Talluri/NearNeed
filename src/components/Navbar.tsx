@@ -51,9 +51,11 @@ export const Navbar: React.FC = () => {
     setLocationModalOpen(false);
   };
 
-  const isCustomer = currentUser.role === 'CUSTOMER';
-  const isStoreOwner = currentUser.role === 'STORE_OWNER';
-  const isAdmin = currentUser.role === 'ADMIN';
+  const isAdmin = pathname.startsWith('/admin') || currentUser.role === 'ADMIN';
+  const isStoreOwner =
+    !isAdmin &&
+    (pathname === '/store' || pathname.startsWith('/store-owner') || currentUser.role === 'STORE_OWNER');
+  const isCustomer = !isAdmin && !isStoreOwner;
 
   return (
     <>
@@ -146,6 +148,15 @@ export const Navbar: React.FC = () => {
                     <span>Dashboard</span>
                   </Link>
                   <Link
+                    href="/store-owner/register"
+                    className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+                      pathname === '/store-owner/register' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                    }`}
+                  >
+                    <Store className="w-4 h-4" />
+                    <span>Register Store</span>
+                  </Link>
+                  <Link
                     href="/store-owner/products"
                     className={`px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
                       pathname.startsWith('/store-owner/products') ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
@@ -212,6 +223,12 @@ export const Navbar: React.FC = () => {
                   >
                     <BarChart3 className="w-4 h-4" />
                     <span>Analytics</span>
+                  </Link>
+                  <Link
+                    href="/customer"
+                    className="px-3 py-2 rounded-lg transition-colors text-slate-600 hover:text-slate-900 hover:bg-slate-100/60"
+                  >
+                    Back to Home
                   </Link>
                 </>
               )}

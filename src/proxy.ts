@@ -11,6 +11,11 @@ interface SessionPayload {
   exp?: number;
 }
 
+function isDevDemoAllowed(): boolean {
+  if (process.env.VERCEL_ENV === 'production') return false;
+  return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEMO_AUTH === 'true';
+}
+
 function base64UrlToUint8Array(base64Url: string): Uint8Array {
   const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
@@ -71,8 +76,6 @@ function getPanelForRole(role?: string): string {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Customer browsing routes are always open without sign-in.
-  // Only Store Owner and Admin management routes require authentication.
   const isStoreProtected =
     pathname === '/store' || pathname.startsWith('/store-owner');
   const isAdminProtected = pathname === '/admin' || pathname.startsWith('/admin/');
@@ -81,17 +84,25 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // In development mode, allow /admin to open directly as a mock demo view without a login prompt
+  if (isAdminProtected && isDevDemoAllowed()) {
+    return NextResponse.next();
+  }
+
   const token = request.cookies.get(COOKIE_NAME)?.value;
   const session = token ? await verifyJwtHS256(token) : null;
+
+  if (isAdminProtected) {
+    if (!session || session.role !== 'ADMIN') {
+      return NextResponse.redirect(new URL(getPanelForRole(session?.role), request.url));
+    }
+    return NextResponse.next();
+  }
 
   if (!session || !session.role) {
     const loginUrl = new URL('/portal-login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
-  }
-
-  if (isAdminProtected && session.role !== 'ADMIN') {
-    return NextResponse.redirect(new URL(getPanelForRole(session.role), request.url));
   }
 
   if (isStoreProtected && session.role !== 'STORE_OWNER') {

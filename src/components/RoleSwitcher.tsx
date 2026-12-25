@@ -12,11 +12,7 @@ const ROLE_PANEL_PATH: Record<UserRole, string> = {
   ADMIN: '/admin',
 };
 
-const DEMO_ROLE_EMAILS: Record<UserRole, string> = {
-  CUSTOMER: 'alex.customer@nearneed.com',
-  STORE_OWNER: 'marcus.owner@nearneed.com',
-  ADMIN: 'admin@nearneed.com',
-};
+const DEMO_STORE_OWNER_EMAIL = 'marcus.owner@nearneed.com';
 
 export const RoleSwitcher: React.FC = () => {
   const router = useRouter();
@@ -48,43 +44,44 @@ export const RoleSwitcher: React.FC = () => {
   const handlePanelSwitch = async (targetRole: UserRole) => {
     const targetPath = ROLE_PANEL_PATH[targetRole];
 
-    // Customer View is always directly accessible without requiring sign-in
-    if (targetRole === 'CUSTOMER') {
-      router.push('/customer');
-      return;
-    }
-
-    if (isAuthenticated && currentUser.role === targetRole) {
+    // Customer View and Admin Portal navigate directly without a login screen
+    if (targetRole === 'CUSTOMER' || targetRole === 'ADMIN') {
       router.push(targetPath);
       return;
     }
 
+    // Store Owner View
+    if (isAuthenticated && currentUser.role === 'STORE_OWNER') {
+      router.push('/store');
+      return;
+    }
+
     if (demoModeEnabled) {
-      setSwitchingRole(targetRole);
+      setSwitchingRole('STORE_OWNER');
       try {
-        const user = await loginUser(DEMO_ROLE_EMAILS[targetRole], 'demo-password', {
+        const user = await loginUser(DEMO_STORE_OWNER_EMAIL, 'demo-password', {
           demoMode: true,
-          demoRole: targetRole,
+          demoRole: 'STORE_OWNER',
         });
         if (user) {
-          router.push(targetPath);
+          router.push('/store');
           return;
         }
       } catch (err) {
-        console.error('Demo panel switch failed:', err);
+        console.error('Demo store owner switch failed:', err);
       } finally {
         setSwitchingRole(null);
       }
     }
 
-    router.push(`/portal-login?redirect=${encodeURIComponent(targetPath)}`);
+    router.push(`/portal-login?redirect=${encodeURIComponent('/store')}`);
   };
 
   const activePanelByPath: UserRole = pathname.startsWith('/admin')
     ? 'ADMIN'
     : pathname === '/store' || pathname.startsWith('/store-owner')
-    ? 'STORE_OWNER'
-    : 'CUSTOMER';
+      ? 'STORE_OWNER'
+      : 'CUSTOMER';
 
   return (
     <div className="bg-emerald-950 text-emerald-100 text-xs py-2 px-4 border-b border-emerald-900">
@@ -95,10 +92,12 @@ export const RoleSwitcher: React.FC = () => {
             {demoModeEnabled ? 'Demo Mode' : 'NearNeed'}
           </span>
           <span className="hidden md:inline text-emerald-300/80">
-            {isAuthenticated && currentUser.role !== 'CUSTOMER' ? (
+            {isAuthenticated && currentUser.role === 'STORE_OWNER' ? (
               <>
-                Signed in as: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role})
+                Signed in as: <strong className="text-white">{currentUser.name}</strong> (STORE OWNER)
               </>
+            ) : activePanelByPath === 'ADMIN' ? (
+              'Admin Portal'
             ) : (
               'Browsing Local Stores & Products'
             )}
@@ -115,11 +114,10 @@ export const RoleSwitcher: React.FC = () => {
                 type="button"
                 disabled={switchingRole !== null}
                 onClick={() => handlePanelSwitch(r.role)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all font-medium disabled:opacity-60 ${
-                  isActive
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all font-medium disabled:opacity-60 ${isActive
                     ? r.color
                     : 'text-emerald-300 hover:text-white hover:bg-emerald-800/50'
-                }`}
+                  }`}
               >
                 {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : r.icon}
                 <span>{r.label}</span>
