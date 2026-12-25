@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { formatCurrency } from '@/lib/formatters';
+import { Store, Product, Reservation } from '@/types';
 import { 
   Store as StoreIcon, 
   Package, 
@@ -24,44 +25,78 @@ import {
 
 export default function StoreOwnerDashboard() {
   const router = useRouter();
-  const { stores, products, reservations, currentUser, isAuthenticated, isAuthLoaded, updateReservationStatus } = useNearNeed();
+  const { currentUser, isAuthenticated, isAuthLoaded, updateReservationStatus } = useNearNeed();
+
+  const [myStores, setMyStores] = useState<Store[]>([]);
+  const [storeProducts, setStoreProducts] = useState<Product[]>([]);
+  const [storeReservations, setStoreReservations] = useState<Reservation[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [dataError, setDataError] = useState<string | null>(null);
+
+  const loadOwnerData = useCallback(async () => {
+    setDataLoading(true);
+    setDataError(null);
+    try {
+      const [storesRes, productsRes, reservationsRes] = await Promise.all([
+        fetch('/api/store-owner/store'),
+        fetch('/api/store-owner/products'),
+        fetch('/api/store-owner/reservations'),
+      ]);
+
+      if (storesRes.status === 401 || productsRes.status === 401) {
+        router.push('/login?redirect=/store');
+        return;
+      }
+
+      if (!storesRes.ok) {
+        const errData = await storesRes.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to load store data.');
+      }
+
+      const storesData = await storesRes.json();
+      const productsData = productsRes.ok ? await productsRes.json() : { products: [] };
+      const resData = reservationsRes.ok ? await reservationsRes.json() : { reservations: [] };
+
+      setMyStores(storesData.stores || []);
+      setStoreProducts(productsData.products || []);
+      setStoreReservations(resData.reservations || []);
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Unable to load store owner data.');
+    } finally {
+      setDataLoading(false);
+    }
+  }, [router]);
 
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login');
+        router.push('/login?redirect=/store');
       } else if (currentUser.role !== 'STORE_OWNER') {
         if (currentUser.role === 'ADMIN') {
-          router.push('/admin/dashboard');
+          router.push('/admin');
         } else {
-          router.push('/');
+          router.push('/customer');
         }
+      } else {
+        void loadOwnerData();
       }
     }
-  }, [isAuthLoaded, isAuthenticated, currentUser, router]);
+  }, [isAuthLoaded, isAuthenticated, currentUser, router, loadOwnerData]);
 
-  if (!isAuthLoaded) {
+  if (!isAuthLoaded || !isAuthenticated || currentUser.role !== 'STORE_OWNER') {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500 font-medium">Verifying store owner session...</p>
+          <p className="text-xs text-slate-500 font-medium">
+            {!isAuthLoaded ? 'Verifying store owner session...' : 'Redirecting...'}
+          </p>
         </div>
       </div>
     );
   }
 
-  if (!isAuthenticated || currentUser.role !== 'STORE_OWNER') {
-    return null;
-  }
-
-  // All stores owned by logged-in user
-  const myStores = stores.filter((s) => s.ownerId === currentUser.id);
-  const myStoreIds = myStores.map((s) => s.id);
   const activeStore = myStores[0] || null;
-
-  const storeProducts = products.filter((p) => myStoreIds.includes(p.storeId));
-  const storeReservations = reservations.filter((r) => myStoreIds.includes(r.storeId));
 
   const pendingHolds = storeReservations.filter((r) => r.status === 'PENDING').length;
   const readyHolds = storeReservations.filter((r) => r.status === 'READY_FOR_PICKUP').length;
@@ -113,8 +148,25 @@ export default function StoreOwnerDashboard() {
         </div>
 
         {/* Store Status Banner */}
+        {dataError && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-800">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+              <span>{dataError}</span>
+            </div>
+            <button
+              onClick={loadOwnerData}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         <div className="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          {activeStore ? (
+          {dataLoading ? (
+            <div className="py-4 text-xs text-slate-300">Loading store details from database...</div>
+          ) : activeStore ? (
             <>
               <div className="space-y-2 relative z-10">
                 <div className="flex items-center gap-2">

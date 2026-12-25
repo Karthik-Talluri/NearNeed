@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
@@ -19,7 +19,42 @@ import {
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const { users, stores, products, reservations, currentUser, isAuthenticated, isAuthLoaded } = useNearNeed();
+  const { users: ctxUsers, stores: ctxStores, products: ctxProducts, reservations: ctxReservations, currentUser, isAuthenticated, isAuthLoaded } = useNearNeed();
+
+  const [overview, setOverview] = useState<{
+    users: Array<{ role: string }>;
+    stores: Array<{ isVerified: boolean }>;
+    products: Array<{ isActive: boolean }>;
+    reservations: Array<unknown>;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadAdminOverview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/overview');
+      if (res.status === 401) {
+        router.push('/login?redirect=/admin');
+        return;
+      }
+      if (res.status === 403) {
+        router.push('/');
+        return;
+      }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to load admin overview.');
+      }
+      const data = await res.json();
+      setOverview(data);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to load admin overview.');
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
 
   useEffect(() => {
     if (isAuthLoaded) {
@@ -27,13 +62,29 @@ export default function AdminDashboardPage() {
         router.push('/login?redirect=/admin');
       } else if (currentUser.role !== 'ADMIN') {
         router.push(currentUser.role === 'STORE_OWNER' ? '/store' : '/customer');
+      } else {
+        void loadAdminOverview();
       }
     }
-  }, [isAuthLoaded, isAuthenticated, currentUser, router]);
+  }, [isAuthLoaded, isAuthenticated, currentUser, router, loadAdminOverview]);
 
   if (!isAuthLoaded || !isAuthenticated || currentUser.role !== 'ADMIN') {
-    return null;
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="text-center space-y-3">
+          <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs text-slate-500 font-medium">
+            {!isAuthLoaded ? 'Verifying admin session...' : 'Redirecting...'}
+          </p>
+        </div>
+      </div>
+    );
   }
+
+  const users = overview?.users || ctxUsers;
+  const stores = overview?.stores || ctxStores;
+  const products = overview?.products || ctxProducts;
+  const reservations = overview?.reservations || ctxReservations;
 
   const customerCount = users.filter((u) => u.role === 'CUSTOMER').length;
   const storeOwnerCount = users.filter((u) => u.role === 'STORE_OWNER').length;
@@ -45,6 +96,19 @@ export default function AdminDashboardPage() {
       <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Admin Header */}
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-800">
+            <span>{error}</span>
+            <button
+              onClick={loadAdminOverview}
+              disabled={loading}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">

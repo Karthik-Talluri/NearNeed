@@ -189,6 +189,8 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Restore authenticated session from /api/auth/me on mount
   useEffect(() => {
     async function checkAuthSession() {
+      let isOwner = false;
+      let hasSession = false;
       try {
         const res = await fetch('/api/auth/me');
         if (res.ok) {
@@ -196,18 +198,11 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (data.user) {
             setCurrentUser(data.user);
             setIsAuthenticated(true);
-            const isOwner = data.user.role === 'STORE_OWNER';
-            await loadDatabaseStores(isOwner);
-            await loadDatabaseProducts(isOwner);
-            await loadDatabaseReservations(isOwner);
+            hasSession = true;
+            isOwner = data.user.role === 'STORE_OWNER';
           } else {
             setIsAuthenticated(false);
-            await loadDatabaseStores(false);
-            await loadDatabaseProducts(false);
           }
-        } else {
-          await loadDatabaseStores(false);
-          await loadDatabaseProducts(false);
         }
       } catch (err) {
         console.error('Error checking auth session:', err);
@@ -215,6 +210,13 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } finally {
         setIsAuthLoaded(true);
       }
+
+      // Load stores/products/reservations in parallel without blocking auth readiness
+      await Promise.all([
+        loadDatabaseStores(isOwner),
+        loadDatabaseProducts(isOwner),
+        hasSession ? loadDatabaseReservations(isOwner) : Promise.resolve(),
+      ]);
     }
     checkAuthSession();
   }, []);
@@ -261,10 +263,13 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (data.user) {
       setCurrentUser(data.user);
       setIsAuthenticated(true);
+      setIsAuthLoaded(true);
       const isOwner = data.user.role === 'STORE_OWNER';
-      await loadDatabaseStores(isOwner);
-      await loadDatabaseProducts(isOwner);
-      await loadDatabaseReservations(isOwner);
+      void Promise.all([
+        loadDatabaseStores(isOwner),
+        loadDatabaseProducts(isOwner),
+        loadDatabaseReservations(isOwner),
+      ]);
       return data.user;
     }
     return null;
@@ -284,10 +289,13 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (data.user) {
       setCurrentUser(data.user);
       setIsAuthenticated(true);
+      setIsAuthLoaded(true);
       const isOwner = data.user.role === 'STORE_OWNER';
-      await loadDatabaseStores(isOwner);
-      await loadDatabaseProducts(isOwner);
-      await loadDatabaseReservations(isOwner);
+      void Promise.all([
+        loadDatabaseStores(isOwner),
+        loadDatabaseProducts(isOwner),
+        loadDatabaseReservations(isOwner),
+      ]);
       return data.user;
     }
     return null;

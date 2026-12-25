@@ -1,14 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
-import { MapPin, Mail, Lock, LogIn, Sparkles } from 'lucide-react';
+import { MapPin, Mail, Lock, LogIn, Sparkles, Info } from 'lucide-react';
 
-export default function LoginPage() {
+function getDestinationForRole(role: string, requestedRedirect: string | null): string {
+  if (requestedRedirect) {
+    if (role === 'STORE_OWNER' && (requestedRedirect.startsWith('/store') || requestedRedirect.startsWith('/store-owner'))) {
+      return requestedRedirect;
+    }
+    if (role === 'ADMIN' && requestedRedirect.startsWith('/admin')) {
+      return requestedRedirect;
+    }
+    if (role === 'CUSTOMER' && (requestedRedirect.startsWith('/customer') || requestedRedirect === '/reservations' || requestedRedirect === '/profile')) {
+      return requestedRedirect;
+    }
+  }
+  if (role === 'STORE_OWNER') return '/store';
+  if (role === 'ADMIN') return '/admin';
+  return '/customer';
+}
+
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedRedirect = searchParams.get('redirect');
   const { loginUser } = useNearNeed();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -21,13 +41,7 @@ export default function LoginPage() {
     try {
       const user = await loginUser(email, password);
       if (user) {
-        if (user.role === 'STORE_OWNER') {
-          router.push('/store');
-        } else if (user.role === 'ADMIN') {
-          router.push('/admin');
-        } else {
-          router.push('/customer');
-        }
+        router.push(getDestinationForRole(user.role, requestedRedirect));
       } else {
         setErrorMsg('Invalid email address or password. Please try again.');
       }
@@ -46,13 +60,7 @@ export default function LoginPage() {
     try {
       const user = await loginUser(userEmail, 'password123');
       if (user) {
-        if (user.role === 'STORE_OWNER') {
-          router.push('/store');
-        } else if (user.role === 'ADMIN') {
-          router.push('/admin');
-        } else {
-          router.push('/customer');
-        }
+        router.push(getDestinationForRole(user.role, requestedRedirect));
       } else {
         setErrorMsg(`Account ${userEmail} not found in database. Please register a new account.`);
       }
@@ -66,7 +74,6 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-6">
-        
         {/* Logo Branding */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2">
@@ -83,9 +90,20 @@ export default function LoginPage() {
 
         {/* Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xl space-y-6">
-          
+          {requestedRedirect && (
+            <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 flex items-start gap-2">
+              <Info className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
+              <span>
+                {requestedRedirect.startsWith('/store')
+                  ? 'Please sign in with a Store Owner account to open the Store Owner View.'
+                  : requestedRedirect.startsWith('/admin')
+                  ? 'Please sign in with an Admin account to open the Admin View.'
+                  : 'Please sign in to continue.'}
+              </span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            
             {errorMsg && (
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700">
                 {errorMsg}
@@ -132,7 +150,6 @@ export default function LoginPage() {
               <LogIn className="w-4 h-4" />
               <span>{isLoading ? 'Signing In...' : 'Sign In'}</span>
             </button>
-
           </form>
 
           {/* Quick Demo Access Buttons */}
@@ -172,15 +189,27 @@ export default function LoginPage() {
           </div>
 
           <div className="text-center text-xs text-slate-500 pt-2">
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/register" className="font-bold text-emerald-700 hover:underline">
               Create account
             </Link>
           </div>
-
         </div>
-
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50/50 flex items-center justify-center p-4 text-xs text-slate-500">
+          Loading sign-in page...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }
