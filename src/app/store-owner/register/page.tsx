@@ -14,7 +14,7 @@ export default function StoreRegistrationPage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login?redirect=/store-owner/register');
+        router.push('/portal-login?redirect=/store-owner/register');
       } else if (currentUser.role !== 'STORE_OWNER') {
         router.push(currentUser.role === 'ADMIN' ? '/admin' : '/customer');
       }

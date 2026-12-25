@@ -36,7 +36,7 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch('/api/admin/overview');
       if (res.status === 401) {
-        router.push('/login?redirect=/admin');
+        router.push('/portal-login?redirect=/admin');
         return;
       }
       if (res.status === 403) {
@@ -59,7 +59,7 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login?redirect=/admin');
+        router.push('/portal-login?redirect=/admin');
       } else if (currentUser.role !== 'ADMIN') {
         router.push(currentUser.role === 'STORE_OWNER' ? '/store' : '/customer');
       } else {

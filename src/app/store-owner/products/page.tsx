@@ -34,7 +34,7 @@ export default function StoreOwnerProductsPage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login');
+        router.push('/portal-login?redirect=/store-owner/products');
       } else if (currentUser.role !== 'STORE_OWNER') {
         router.push('/');
       }
@@ -49,7 +49,7 @@ export default function StoreOwnerProductsPage() {
       const res = await fetch('/api/store-owner/products');
       if (!res.ok) {
         if (res.status === 401) {
-          router.push('/login');
+          router.push('/portal-login?redirect=/store-owner/products');
           return;
         }
         const errData = await res.json().catch(() => ({}));

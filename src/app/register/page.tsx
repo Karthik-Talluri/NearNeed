@@ -191,9 +191,8 @@ export default function RegisterPage() {
           </form>
 
           <div className="text-center text-xs text-slate-500">
-            Already have an account?{' '}
-            <Link href="/login" className="font-bold text-emerald-700 hover:underline">
-              Sign In
+            <Link href="/customer" className="font-bold text-emerald-700 hover:underline">
+              &larr; Back to Customer View
             </Link>
           </div>
 

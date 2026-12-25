@@ -37,7 +37,7 @@ export default function StoreInventoryPage() {
   // ── Auth Guard ────────────────────────────────────────────────
   useEffect(() => {
     if (isAuthLoaded) {
-      if (!isAuthenticated) router.push('/login');
+      if (!isAuthenticated) router.push('/portal-login?redirect=/store-owner/inventory');
       else if (currentUser.role !== 'STORE_OWNER') router.push('/');
     }
   }, [isAuthLoaded, isAuthenticated, currentUser, router]);
@@ -49,7 +49,7 @@ export default function StoreInventoryPage() {
     try {
       const res = await fetch('/api/store-owner/products');
       if (!res.ok) {
-        if (res.status === 401) { router.push('/login'); return; }
+        if (res.status === 401) { router.push('/portal-login?redirect=/store-owner/inventory'); return; }
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `Failed to load products (${res.status})`);
       }

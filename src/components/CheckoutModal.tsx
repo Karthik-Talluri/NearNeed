@@ -99,12 +99,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       : reservation?.remainingBalance ?? Math.max(0, totalPrice - (reservation?.advancePaid || 0));
 
   const handleCheckout = async () => {
-    if (!isAuthenticated) {
-      onClose();
-      router.push('/login');
-      return;
-    }
-
     setIsProcessing(true);
     setErrorMsg(null);
 
@@ -124,9 +118,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
       const createData = await createRes.json().catch(() => ({}));
       if (createRes.status === 401) {
-        onClose();
-        router.push('/login');
-        return;
+        throw new Error('Checkout requires an active customer session.');
       }
       if (!createRes.ok) {
         throw new Error(createData.error || 'Unable to initialize payment.');

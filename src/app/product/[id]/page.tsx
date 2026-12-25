@@ -289,13 +289,7 @@ export default function ProductDetailPage() {
               {/* Buy Now & Reserve for Later Actions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      router.push('/login');
-                      return;
-                    }
-                    setCheckoutMode('BUY_NOW');
-                  }}
+                  onClick={() => setCheckoutMode('BUY_NOW')}
                   disabled={isOutOfStock}
                   className={`py-4 px-4 rounded-2xl text-sm font-extrabold text-white flex items-center justify-center gap-2 shadow-lg transition-all ${
                     isOutOfStock
@@ -308,13 +302,7 @@ export default function ProductDetailPage() {
                 </button>
 
                 <button
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      router.push('/login');
-                      return;
-                    }
-                    setCheckoutMode('RESERVE_ADVANCE');
-                  }}
+                  onClick={() => setCheckoutMode('RESERVE_ADVANCE')}
                   disabled={isOutOfStock}
                   className={`py-4 px-4 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 border-2 transition-all ${
                     isOutOfStock

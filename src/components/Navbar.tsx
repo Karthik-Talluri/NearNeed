@@ -34,7 +34,7 @@ export const Navbar: React.FC = () => {
   const handleLogout = async () => {
     await logoutUser();
     setMobileMenuOpen(false);
-    router.push('/login');
+    router.push('/customer');
   };
 
   // Active customer reservations
@@ -94,7 +94,7 @@ export const Navbar: React.FC = () => {
               {isCustomer && (
                 <>
                   <Link
-                    href={isAuthenticated ? '/customer' : '/'}
+                    href="/customer"
                     className={`px-3 py-2 rounded-lg transition-colors ${
                       pathname === '/' || pathname === '/customer' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
                     }`}
@@ -117,22 +117,20 @@ export const Navbar: React.FC = () => {
                   >
                     Nearby Stores
                   </Link>
-                  {isAuthenticated && (
-                    <Link
-                      href="/reservations"
-                      className={`relative px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
-                        pathname === '/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
-                      }`}
-                    >
-                      <CalendarCheck className="w-4 h-4" />
-                      <span>My Reservations</span>
-                      {activeReservationsCount > 0 && (
-                        <span className="bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">
-                          {activeReservationsCount}
-                        </span>
-                      )}
-                    </Link>
-                  )}
+                  <Link
+                    href="/reservations"
+                    className={`relative px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 ${
+                      pathname === '/reservations' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                    }`}
+                  >
+                    <CalendarCheck className="w-4 h-4" />
+                    <span>My Reservations</span>
+                    {activeReservationsCount > 0 && (
+                      <span className="bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">
+                        {activeReservationsCount}
+                      </span>
+                    )}
+                  </Link>
                 </>
               )}
 
@@ -219,9 +217,9 @@ export const Navbar: React.FC = () => {
               )}
             </nav>
 
-            {/* User Profile & Auth Actions */}
+            {/* User Profile & Auth Actions (shown only for authenticated Store Owner / Admin or logged-in user) */}
             <div className="hidden md:flex items-center gap-3">
-              {isAuthenticated && currentUser ? (
+              {isAuthenticated && currentUser && (
                 <div className="flex items-center gap-3">
                   <Link
                     href={isStoreOwner ? '/store-owner/profile' : isCustomer ? '/profile' : '/admin'}
@@ -255,21 +253,6 @@ export const Navbar: React.FC = () => {
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/login"
-                    className="text-sm font-semibold text-slate-700 hover:text-slate-900 px-3 py-2 rounded-lg"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl shadow-xs transition-colors"
-                  >
-                    Register
-                  </Link>
                 </div>
               )}
             </div>
@@ -418,8 +401,8 @@ export const Navbar: React.FC = () => {
               </>
             )}
 
-            <div className="pt-2 border-t border-slate-200">
-              {isAuthenticated && currentUser ? (
+            {isAuthenticated && currentUser && (
+              <div className="pt-2 border-t border-slate-200">
                 <button
                   onClick={handleLogout}
                   className="w-full text-left px-3 py-2 text-rose-600 font-medium rounded-lg hover:bg-rose-50 flex items-center gap-2"
@@ -427,25 +410,8 @@ export const Navbar: React.FC = () => {
                   <LogOut className="w-4 h-4" />
                   <span>Log Out ({currentUser.name})</span>
                 </button>
-              ) : (
-                <div className="flex items-center gap-2 px-3 py-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 text-center py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold text-xs"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 text-center py-2 rounded-lg bg-emerald-600 text-white font-semibold text-xs"
-                  >
-                    Register
-                  </Link>
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </header>

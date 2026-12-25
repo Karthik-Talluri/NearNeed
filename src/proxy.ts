@@ -71,16 +71,13 @@ function getPanelForRole(role?: string): string {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const isCustomerProtected =
-    pathname === '/customer' ||
-    pathname.startsWith('/customer/') ||
-    pathname === '/reservations' ||
-    pathname === '/profile';
+  // Customer browsing routes are always open without sign-in.
+  // Only Store Owner and Admin management routes require authentication.
   const isStoreProtected =
     pathname === '/store' || pathname.startsWith('/store-owner');
   const isAdminProtected = pathname === '/admin' || pathname.startsWith('/admin/');
 
-  if (!isCustomerProtected && !isStoreProtected && !isAdminProtected) {
+  if (!isStoreProtected && !isAdminProtected) {
     return NextResponse.next();
   }
 
@@ -88,7 +85,7 @@ export async function proxy(request: NextRequest) {
   const session = token ? await verifyJwtHS256(token) : null;
 
   if (!session || !session.role) {
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/portal-login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
   }
@@ -101,21 +98,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(getPanelForRole(session.role), request.url));
   }
 
-  if (isCustomerProtected && session.role !== 'CUSTOMER') {
-    return NextResponse.redirect(new URL(getPanelForRole(session.role), request.url));
-  }
-
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    '/customer/:path*',
     '/store',
     '/store-owner/:path*',
     '/admin/:path*',
-    '/reservations',
-    '/profile',
   ],
 };
-

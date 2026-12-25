@@ -50,7 +50,7 @@ export default function StoreOwnerProfilePage() {
     try {
       const res = await fetch('/api/store-owner/store');
       if (res.status === 401) {
-        router.push('/login');
+        router.push('/portal-login?redirect=/store-owner/profile');
         return;
       }
       if (!res.ok) {
@@ -73,7 +73,7 @@ export default function StoreOwnerProfilePage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login');
+        router.push('/portal-login?redirect=/store-owner/profile');
       } else if (currentUser.role !== 'STORE_OWNER') {
         router.push('/');
       } else {

@@ -43,7 +43,7 @@ export default function StoreOwnerReservationsPage() {
       ]);
       if (!res.ok) {
         if (res.status === 401) {
-          router.push('/login');
+          router.push('/portal-login?redirect=/store-owner/reservations');
           return;
         }
         const errData = await res.json().catch(() => ({}));
@@ -90,7 +90,7 @@ export default function StoreOwnerReservationsPage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login');
+        router.push('/portal-login?redirect=/store-owner/reservations');
       } else if (currentUser.role !== 'STORE_OWNER') {
         router.push('/');
       } else {

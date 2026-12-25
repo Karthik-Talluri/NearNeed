@@ -47,6 +47,13 @@ export const RoleSwitcher: React.FC = () => {
 
   const handlePanelSwitch = async (targetRole: UserRole) => {
     const targetPath = ROLE_PANEL_PATH[targetRole];
+
+    // Customer View is always directly accessible without requiring sign-in
+    if (targetRole === 'CUSTOMER') {
+      router.push('/customer');
+      return;
+    }
+
     if (isAuthenticated && currentUser.role === targetRole) {
       router.push(targetPath);
       return;
@@ -70,16 +77,14 @@ export const RoleSwitcher: React.FC = () => {
       }
     }
 
-    router.push(`/login?redirect=${encodeURIComponent(targetPath)}`);
+    router.push(`/portal-login?redirect=${encodeURIComponent(targetPath)}`);
   };
 
-  const activePanelByPath: UserRole | null = pathname.startsWith('/admin')
+  const activePanelByPath: UserRole = pathname.startsWith('/admin')
     ? 'ADMIN'
     : pathname === '/store' || pathname.startsWith('/store-owner')
     ? 'STORE_OWNER'
-    : pathname === '/customer' || pathname === '/search' || pathname === '/stores'
-    ? 'CUSTOMER'
-    : null;
+    : 'CUSTOMER';
 
   return (
     <div className="bg-emerald-950 text-emerald-100 text-xs py-2 px-4 border-b border-emerald-900">
@@ -87,23 +92,22 @@ export const RoleSwitcher: React.FC = () => {
         <div className="flex items-center gap-2 font-medium">
           <span className="flex items-center gap-1.5 bg-emerald-800/60 text-emerald-200 px-2 py-0.5 rounded-full text-[11px]">
             <Sparkles className="w-3 h-3 text-emerald-400" />
-            {demoModeEnabled ? 'Demo Mode' : 'Panel Switcher'}
+            {demoModeEnabled ? 'Demo Mode' : 'NearNeed'}
           </span>
           <span className="hidden md:inline text-emerald-300/80">
-            {isAuthenticated ? (
+            {isAuthenticated && currentUser.role !== 'CUSTOMER' ? (
               <>
                 Signed in as: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role})
               </>
             ) : (
-              'Select a panel to view'
+              'Browsing Local Stores & Products'
             )}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 bg-emerald-900/60 p-1 rounded-lg border border-emerald-800">
           {roles.map((r) => {
-            const isActive =
-              (isAuthenticated && currentUser.role === r.role) || activePanelByPath === r.role;
+            const isActive = activePanelByPath === r.role;
             const isBusy = switchingRole === r.role;
             return (
               <button

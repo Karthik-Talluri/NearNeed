@@ -44,7 +44,9 @@ export default function CustomerReservationsPage() {
       ]);
 
       if (resResp.status === 401 || ordResp.status === 401) {
-        router.push('/login');
+        setDbReservations([]);
+        setDbOrders([]);
+        setLoading(false);
         return;
       }
 
@@ -68,12 +70,12 @@ export default function CustomerReservationsPage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login');
+        setLoading(false);
       } else {
         fetchData();
       }
     }
-  }, [isAuthLoaded, isAuthenticated, router, fetchData]);
+  }, [isAuthLoaded, isAuthenticated, fetchData]);
 
   const handleCancelReservation = async (reservationId: string) => {
     if (!confirm('Are you sure you want to cancel this reservation?')) return;

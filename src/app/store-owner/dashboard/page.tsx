@@ -44,7 +44,7 @@ export default function StoreOwnerDashboard() {
       ]);
 
       if (storesRes.status === 401 || productsRes.status === 401) {
-        router.push('/login?redirect=/store');
+        router.push('/portal-login?redirect=/store');
         return;
       }
 
@@ -70,7 +70,7 @@ export default function StoreOwnerDashboard() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login?redirect=/store');
+        router.push('/portal-login?redirect=/store');
       } else if (currentUser.role !== 'STORE_OWNER') {
         if (currentUser.role === 'ADMIN') {
           router.push('/admin');

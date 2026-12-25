@@ -13,7 +13,7 @@ export default function AddProductPage() {
   // ── Auth Guard ────────────────────────────────────────────────
   useEffect(() => {
     if (isAuthLoaded) {
-      if (!isAuthenticated) router.push('/login');
+      if (!isAuthenticated) router.push('/portal-login?redirect=/store-owner/products/new');
       else if (currentUser.role !== 'STORE_OWNER') router.push('/');
     }
   }, [isAuthLoaded, isAuthenticated, currentUser, router]);

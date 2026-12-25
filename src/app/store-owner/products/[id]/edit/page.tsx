@@ -48,7 +48,7 @@ export default function EditProductPage() {
   // ── Auth Guard ────────────────────────────────────────────────
   useEffect(() => {
     if (isAuthLoaded) {
-      if (!isAuthenticated) router.push('/login');
+      if (!isAuthenticated) router.push('/portal-login');
       else if (currentUser.role !== 'STORE_OWNER') router.push('/');
     }
   }, [isAuthLoaded, isAuthenticated, currentUser, router]);
@@ -64,7 +64,7 @@ export default function EditProductPage() {
     try {
       const res = await fetch(`/api/store-owner/products/${productId}`);
       if (!res.ok) {
-        if (res.status === 401) { router.push('/login'); return; }
+        if (res.status === 401) { router.push('/portal-login'); return; }
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Failed to load product details.');
       }
