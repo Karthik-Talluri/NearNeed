@@ -317,40 +317,25 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Store Management
   const addStore = async (storeData: Omit<Store, 'id' | 'rating' | 'reviewCount' | 'isVerified' | 'isActive'>): Promise<Store | null> => {
-    try {
-      const res = await fetch('/api/stores', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(storeData),
-      });
+    const res = await fetch('/api/stores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(storeData),
+    });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.store) {
-          const createdStore: Store = data.store;
-          setStores((prev) => [createdStore, ...prev.filter((s) => s.id !== createdStore.id)]);
-          return createdStore;
-        }
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        console.error('Failed to create store via API:', errData.error);
-      }
-    } catch (err) {
-      console.error('API Error adding store:', err);
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Failed to create store.');
     }
 
-    // Fallback if API call fails
-    const fallbackStore: Store = {
-      ...storeData,
-      id: `store-${Date.now()}`,
-      rating: 5.0,
-      reviewCount: 1,
-      isVerified: true,
-      isActive: true,
-      distanceKm: Math.floor(Math.random() * 5 * 10) / 10 + 0.5,
-    };
-    setStores((prev) => [fallbackStore, ...prev]);
-    return fallbackStore;
+    const data = await res.json();
+    if (data.store) {
+      const createdStore: Store = data.store;
+      setStores((prev) => [createdStore, ...prev.filter((s) => s.id !== createdStore.id)]);
+      return createdStore;
+    }
+
+    return null;
   };
 
   const updateStore = (id: string, storeData: Partial<Store>) => {

@@ -14,9 +14,9 @@ export default function StoreRegistrationPage() {
   useEffect(() => {
     if (isAuthLoaded) {
       if (!isAuthenticated) {
-        router.push('/login');
+        router.push('/login?redirect=/store-owner/register');
       } else if (currentUser.role !== 'STORE_OWNER') {
-        router.push('/');
+        router.push(currentUser.role === 'ADMIN' ? '/admin' : '/customer');
       }
     }
   }, [isAuthLoaded, isAuthenticated, currentUser, router]);
@@ -102,17 +102,30 @@ export default function StoreRegistrationPage() {
       });
 
       if (newStore) {
-        router.push('/store-owner/dashboard');
+        router.push('/store');
       } else {
         setErrorMsg('Failed to create store. Please check the fields and try again.');
       }
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      setErrorMsg('An error occurred while creating your store.');
+      setErrorMsg(err instanceof Error ? err.message : 'An error occurred while creating your store.');
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (!isAuthLoaded || !isAuthenticated || currentUser.role !== 'STORE_OWNER') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="text-center space-y-3">
+          <Loader2 className="w-8 h-8 text-teal-600 animate-spin mx-auto" />
+          <p className="text-xs text-slate-500 font-medium">
+            {!isAuthLoaded ? 'Verifying store owner session...' : 'Redirecting...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
@@ -134,7 +147,8 @@ export default function StoreRegistrationPage() {
               Register Your Physical Retail Store
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Connect your local retail inventory with thousands of nearby shoppers looking to buy products today.
+              Connect your local retail inventory with nearby shoppers. Registered under{' '}
+              <strong className="text-slate-700">{currentUser.name}</strong> ({currentUser.email}).
             </p>
           </div>
 

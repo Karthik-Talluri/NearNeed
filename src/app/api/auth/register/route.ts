@@ -3,6 +3,8 @@ import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import { hashPassword, setSessionCookie, sanitizeUser } from '@/lib/auth';
 import { Role } from '@prisma/client';
 
+const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
@@ -14,6 +16,13 @@ export async function POST(request: Request) {
     if (!name || !email || !password) {
       return NextResponse.json(
         { error: 'Name, email, and password are required' },
+        { status: 400 }
+      );
+    }
+
+    if (!EMAIL_REGEX.test(email)) {
+      return NextResponse.json(
+        { error: 'Please enter a valid email address (e.g. name@example.com).' },
         { status: 400 }
       );
     }

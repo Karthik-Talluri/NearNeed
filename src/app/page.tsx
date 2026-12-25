@@ -398,10 +398,10 @@ export default function HomePage() {
               Register Your Store
             </Link>
             <Link
-              href="/store-owner/dashboard"
+              href="/store"
               className="px-6 py-3.5 rounded-2xl bg-emerald-900/60 hover:bg-emerald-900 text-white font-bold text-sm transition-colors text-center border border-emerald-600/60"
             >
-              Owner Portal Demo
+              Store Owner Portal
             </Link>
           </div>
 

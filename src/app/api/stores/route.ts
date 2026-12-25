@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { isValidIndianPinCode } from '@/lib/locationData';
+import { parseValidCoordinates } from '@/lib/geo';
 
 export async function GET(request: Request) {
   try {
@@ -72,8 +74,34 @@ export async function POST(request: Request) {
     // 2. Validate required store fields
     if (!name || !address || !zipCode || !phone || !category) {
       return NextResponse.json(
-        { error: 'Store name, address, zip code, phone number, and category are required.' },
+        { error: 'Store name, address, PIN code, phone number, and category are required.' },
         { status: 400 }
+      );
+    }
+
+    if (!isValidIndianPinCode(String(zipCode))) {
+      return NextResponse.json(
+        { error: 'Please enter a valid 6-digit Indian PIN code.' },
+        { status: 400 }
+      );
+    }
+
+    const validCoords = parseValidCoordinates(lat, lng);
+
+    // Prevent duplicate store registration for the same owner with same name & PIN code
+    const duplicate = await prisma.store.findFirst({
+      where: {
+        ownerId: session.userId,
+        name: { equals: String(name).trim(), mode: 'insensitive' },
+        zipCode: String(zipCode).trim(),
+      },
+      select: { id: true },
+    });
+
+    if (duplicate) {
+      return NextResponse.json(
+        { error: 'A store with this name and PIN code is already registered under your account.' },
+        { status: 409 }
       );
     }
 
@@ -81,19 +109,19 @@ export async function POST(request: Request) {
     const newStore = await prisma.store.create({
       data: {
         ownerId: session.userId,
-        name,
-        description: description || null,
-        address,
-        city: city || 'Chennai, Tamil Nadu',
-        district: district || null,
-        state: state || null,
-        zipCode,
-        lat: typeof lat === 'number' ? lat : 13.0418,
-        lng: typeof lng === 'number' ? lng : 80.2341,
-        phone,
+        name: String(name).trim(),
+        description: description ? String(description).trim() : null,
+        address: String(address).trim(),
+        city: city ? String(city).trim() : 'Chennai, Tamil Nadu',
+        district: district ? String(district).trim() : null,
+        state: state ? String(state).trim() : null,
+        zipCode: String(zipCode).trim(),
+        lat: validCoords ? validCoords.lat : 13.0418,
+        lng: validCoords ? validCoords.lng : 80.2341,
+        phone: String(phone).trim(),
         rating: 5.0,
         reviewCount: 1,
-        category,
+        category: String(category).trim(),
         logoUrl: logoUrl || 'https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&q=80&w=200',
         bannerUrl: bannerUrl || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=1200',
         isVerified: true,
@@ -105,7 +133,12 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Create store error:', error);
     return NextResponse.json(
-      { error: 'Failed to create store. Please check the fields and try again.' },
+      {
+        error: getSafeDatabaseErrorMessage(
+          error,
+          'Failed to create store. Please check the fields and try again.'
+        ),
+      },
       { status: 500 }
     );
   }
