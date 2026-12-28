@@ -17,6 +17,7 @@ interface NearNeedContextType {
     options?: { demoMode?: boolean; demoRole?: UserRole }
   ) => Promise<User | null>;
   registerUser: (userData: Partial<User> & { password?: string }) => Promise<User | null>;
+  refreshSession: () => Promise<User | null>;
   logoutUser: () => Promise<void>;
   
   // Stores
@@ -192,6 +193,27 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (err) {
       console.error('Error fetching reservations from DB:', err);
     }
+  };
+
+  const refreshSession = async (): Promise<User | null> => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        setDemoModeEnabled(Boolean(data.demoModeEnabled));
+        if (data.user) {
+          setCurrentUser(data.user);
+          setIsAuthenticated(true);
+          setIsAuthLoaded(true);
+          return data.user as User;
+        }
+      }
+    } catch (err) {
+      console.error('Error refreshing session:', err);
+    }
+    setIsAuthenticated(false);
+    setIsAuthLoaded(true);
+    return null;
   };
 
   // Restore authenticated session from /api/auth/me on mount
@@ -564,6 +586,7 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         switchRole,
         loginUser,
         registerUser,
+        refreshSession,
         logoutUser,
         stores,
         addStore,

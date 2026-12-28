@@ -2,6 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useNearNeed } from '@/context/NearNeedContext';
 import { useAdminOverview } from '@/hooks/useAdminOverview';
 import {
   Users,
@@ -10,10 +12,13 @@ import {
   CalendarCheck,
   BarChart3,
   ArrowLeft,
+  LogOut,
 } from 'lucide-react';
 import { AdminRestrictedView } from '@/components/AdminRestrictedView';
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
+  const { logoutUser } = useNearNeed();
   const {
     isAuthorizedAdmin,
     isAccessRestricted,
@@ -84,6 +89,18 @@ export default function AdminDashboardPage() {
               <BarChart3 className="w-4 h-4" />
               <span>Full Analytics</span>
             </Link>
+            {isAuthorizedAdmin && (
+              <button
+                onClick={async () => {
+                  await logoutUser();
+                  router.push('/admin/login');
+                }}
+                className="px-4 py-2.5 bg-rose-600/90 hover:bg-rose-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
         </div>
 
