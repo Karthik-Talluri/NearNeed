@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import {
@@ -11,13 +10,6 @@ import {
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
-function safeCompareSecret(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
@@ -25,7 +17,6 @@ export async function POST(request: Request) {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = typeof body.password === 'string' ? body.password : '';
     const confirmPassword = typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
-    const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -57,23 +48,16 @@ export async function POST(request: Request) {
 
     // Never trust role from request body; require server-side admin authorization:
     // 1. Authenticated existing ADMIN session, OR
-    // 2. Email explicitly allowlisted in ADMIN_EMAILS, OR
-    // 3. Valid ADMIN_INVITE_CODE configured on the server
+    // 2. Email explicitly allowlisted in ADMIN_EMAILS
     const session = await getSessionUser();
     const isExistingAdmin = session?.role === 'ADMIN';
     const isAllowlistedEmail = isAuthorizedAdminEmail(email);
-    const configuredInviteCode = (process.env.ADMIN_INVITE_CODE || '').trim();
-    const isValidInviteCode =
-      Boolean(configuredInviteCode) &&
-      Boolean(inviteCode) &&
-      safeCompareSecret(inviteCode, configuredInviteCode);
 
-    if (!isExistingAdmin && !isAllowlistedEmail && !isValidInviteCode) {
+    if (!isExistingAdmin && !isAllowlistedEmail) {
       return NextResponse.json(
         {
-          error: configuredInviteCode
-            ? 'Invalid administrator invitation code or unauthorized email.'
-            : 'Administrator registration requires a server-configured ADMIN_INVITE_CODE, an allowlisted ADMIN_EMAILS address, or an active Admin session.',
+          error:
+            'Administrator registration requires an allowlisted ADMIN_EMAILS address or an active Admin session.',
         },
         { status: 403 }
       );

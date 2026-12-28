@@ -9,7 +9,6 @@ import {
   User as UserIcon,
   Mail,
   Lock,
-  KeyRound,
   Eye,
   EyeOff,
   UserPlus,
@@ -23,7 +22,6 @@ export default function AdminRegisterPage() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -69,7 +67,6 @@ export default function AdminRegisterPage() {
           email: trimmedEmail,
           password,
           confirmPassword,
-          inviteCode: inviteCode.trim(),
         }),
       });
 
@@ -100,7 +97,7 @@ export default function AdminRegisterPage() {
             Register Admin Account
           </h1>
           <p className="text-xs text-slate-500">
-            Requires a valid server-configured invitation code, allowlisted admin email, or active Admin session.
+            Restricted to authorized administrators (allowlisted in <code>ADMIN_EMAILS</code> or created by an active Admin session).
           </p>
         </div>
 
@@ -145,25 +142,6 @@ export default function AdminRegisterPage() {
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 />
               </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                Admin Invitation Code
-              </label>
-              <div className="relative flex items-center">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5" />
-                <input
-                  type="password"
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="Enter ADMIN_INVITE_CODE"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                />
-              </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Required unless your email is in <code>ADMIN_EMAILS</code> or you are signed in as an existing Admin.
-              </p>
             </div>
 
             <div>

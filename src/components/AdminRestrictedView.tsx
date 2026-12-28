@@ -11,7 +11,7 @@ export function AdminRestrictedView() {
         <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto" />
         <h1 className="text-xl font-extrabold text-slate-900">Admin Access Restricted</h1>
         <p className="text-xs text-slate-500">
-          This portal is restricted to authorized platform administrators. Please sign in with an Admin account or register using an authorized invitation code.
+          This portal is restricted to authorized platform administrators. Please sign in with an Admin account or register an authorized administrator account.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
           <Link
