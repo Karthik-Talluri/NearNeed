@@ -24,6 +24,7 @@ export default function AdminRegisterPage() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [bootstrapSecret, setBootstrapSecret] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,6 +36,8 @@ export default function AdminRegisterPage() {
     configured: boolean;
     allowlisted: boolean;
     hasActiveAdminSession: boolean;
+    adminExists: boolean;
+    bootstrapConfigured: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -93,6 +96,7 @@ export default function AdminRegisterPage() {
           email: trimmedEmail,
           password,
           confirmPassword,
+          ...(bootstrapSecret.trim() ? { bootstrapSecret: bootstrapSecret.trim() } : {}),
         }),
       });
 
@@ -150,7 +154,24 @@ export default function AdminRegisterPage() {
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 />
               </div>
-              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && (
+              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && !allowlistStatus.adminExists && allowlistStatus.bootstrapConfigured && (
+                <div className="mt-3">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    First-Admin Bootstrap Secret
+                  </label>
+                  <input
+                    type="password"
+                    value={bootstrapSecret}
+                    onChange={(e) => setBootstrapSecret(e.target.value)}
+                    placeholder="Enter server ADMIN_BOOTSTRAP_SECRET"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    One-time setup secret. Automatically disabled after the first administrator is created.
+                  </p>
+                </div>
+              )}
+              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && !( !allowlistStatus.adminExists && allowlistStatus.bootstrapConfigured ) && (
                 <div className="mt-2">
                   {!allowlistStatus.configured ? (
                     <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
@@ -190,7 +211,24 @@ export default function AdminRegisterPage() {
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 />
               </div>
-              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && (
+              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && !allowlistStatus.adminExists && allowlistStatus.bootstrapConfigured && (
+                <div className="mt-3">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    First-Admin Bootstrap Secret
+                  </label>
+                  <input
+                    type="password"
+                    value={bootstrapSecret}
+                    onChange={(e) => setBootstrapSecret(e.target.value)}
+                    placeholder="Enter server ADMIN_BOOTSTRAP_SECRET"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    One-time setup secret. Automatically disabled after the first administrator is created.
+                  </p>
+                </div>
+              )}
+              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && !( !allowlistStatus.adminExists && allowlistStatus.bootstrapConfigured ) && (
                 <div className="mt-2">
                   {!allowlistStatus.configured ? (
                     <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">

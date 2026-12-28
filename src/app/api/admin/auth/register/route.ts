@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import {
@@ -11,6 +12,13 @@ import {
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
+function safeCompareSecret(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
@@ -18,6 +26,7 @@ export async function POST(request: Request) {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const password = typeof body.password === 'string' ? body.password : '';
     const confirmPassword = typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
+    const bootstrapSecret = typeof body.bootstrapSecret === 'string' ? body.bootstrapSecret.trim() : '';
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -49,16 +58,35 @@ export async function POST(request: Request) {
 
     // Never trust role from request body; require server-side admin authorization:
     // 1. Authenticated existing ADMIN session, OR
-    // 2. Email explicitly allowlisted in ADMIN_EMAILS
+    // 2. Email explicitly allowlisted in ADMIN_EMAILS, OR
+    // 3. One-time first-admin bootstrap via ADMIN_BOOTSTRAP_SECRET (disabled once an ADMIN exists)
     const session = await getSessionUser();
     const isExistingAdmin = session?.role === 'ADMIN';
     const allowlistConfigured = isAdminAllowlistConfigured();
     const isAllowlistedEmail = isAuthorizedAdminEmail(email);
 
-    if (!isExistingAdmin && !isAllowlistedEmail) {
+    const adminCount = await prisma.user.count({ where: { role: 'ADMIN' } });
+    const configuredBootstrap = (process.env.ADMIN_BOOTSTRAP_SECRET || '').trim();
+    const isValidBootstrap =
+      adminCount === 0 &&
+      Boolean(configuredBootstrap) &&
+      Boolean(bootstrapSecret) &&
+      safeCompareSecret(bootstrapSecret, configuredBootstrap);
+
+    if (!isExistingAdmin && !isAllowlistedEmail && !isValidBootstrap) {
+      if (adminCount > 0 && bootstrapSecret) {
+        return NextResponse.json(
+          {
+            error:
+              'First-admin bootstrap is disabled because an administrator account already exists. Use an ADMIN_EMAILS allowlisted email or sign in as an existing Admin.',
+          },
+          { status: 403 }
+        );
+      }
+
       return NextResponse.json(
         {
-          error: !allowlistConfigured
+          error: !allowlistConfigured && !(adminCount === 0 && configuredBootstrap)
             ? 'ADMIN_EMAILS is not configured on this server. Add your email to ADMIN_EMAILS in .env (local) or Vercel Environment Variables and restart/redeploy, then register.'
             : `The email "${email}" is not allowlisted in ADMIN_EMAILS. Only allowlisted administrator emails or an active Admin session can register.`,
         },

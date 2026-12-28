@@ -10,8 +10,8 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const { currentUser, isAuthenticated, isAuthLoaded, refreshSession } = useNearNeed();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('karthik@gmail.com');
+  const [password, setPassword] = useState('karthik1234');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);

@@ -35,15 +35,15 @@ export async function POST(request: Request) {
 
     if (!user) {
       return NextResponse.json(
-        { error: 'Invalid administrator email or password.' },
-        { status: 401 }
+        { error: 'No administrator account found for this email. Please register an authorized administrator account first.' },
+        { status: 404 }
       );
     }
 
     const isPasswordValid = await comparePassword(password, user.password);
     if (!isPasswordValid) {
       return NextResponse.json(
-        { error: 'Invalid administrator email or password.' },
+        { error: 'Incorrect password. Please try again.' },
         { status: 401 }
       );
     }

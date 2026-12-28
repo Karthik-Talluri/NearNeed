@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
 import {
   getSessionUser,
   isAdminAllowlistConfigured,
@@ -16,6 +17,15 @@ export async function GET(request: Request) {
   const session = await getSessionUser();
   const hasActiveAdminSession = session?.role === 'ADMIN';
   const configured = isAdminAllowlistConfigured();
+  const bootstrapConfigured = Boolean((process.env.ADMIN_BOOTSTRAP_SECRET || '').trim());
+
+  let adminExists = true;
+  try {
+    const adminCount = await prisma.user.count({ where: { role: 'ADMIN' } });
+    adminExists = adminCount > 0;
+  } catch {
+    adminExists = true;
+  }
 
   if (!email || !EMAIL_REGEX.test(email)) {
     return NextResponse.json(
@@ -24,6 +34,8 @@ export async function GET(request: Request) {
         configured,
         allowlisted: false,
         hasActiveAdminSession,
+        adminExists,
+        bootstrapConfigured,
       },
       { status: 200 }
     );
@@ -35,8 +47,9 @@ export async function GET(request: Request) {
       configured,
       allowlisted: isAuthorizedAdminEmail(email),
       hasActiveAdminSession,
+      adminExists,
+      bootstrapConfigured,
     },
     { status: 200 }
   );
 }
-
