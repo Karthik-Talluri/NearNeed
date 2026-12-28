@@ -1,13 +1,17 @@
 'use client';
 
 import React from 'react';
-import { useNearNeed } from '@/context/NearNeedContext';
+import { useAdminOverview } from '@/hooks/useAdminOverview';
+import { AdminRestrictedView } from '@/components/AdminRestrictedView';
 import { formatCurrency } from '@/lib/formatters';
 import { CATEGORIES } from '@/lib/mockData';
-import { BarChart3, TrendingUp, Users, Store, CalendarCheck, ShieldCheck } from 'lucide-react';
 
 export default function AdminReportsPage() {
-  const { stores, products, reservations, users } = useNearNeed();
+  const { reservations, isAccessRestricted } = useAdminOverview();
+
+  if (isAccessRestricted) {
+    return <AdminRestrictedView />;
+  }
 
   const totalReservations = reservations.length;
   const completedReservations = reservations.filter((r) => r.status === 'COMPLETED').length;

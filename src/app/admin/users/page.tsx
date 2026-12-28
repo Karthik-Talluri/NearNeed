@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useNearNeed } from '@/context/NearNeedContext';
-import { UserRole } from '@/types';
-import { Users, Search, ShieldCheck, Mail, Phone, MapPin } from 'lucide-react';
+import { useAdminOverview } from '@/hooks/useAdminOverview';
+import { AdminRestrictedView } from '@/components/AdminRestrictedView';
+import { Search } from 'lucide-react';
 
 export default function AdminUsersPage() {
-  const { users } = useNearNeed();
+  const { users, isAccessRestricted } = useAdminOverview();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
+
+  if (isAccessRestricted) {
+    return <AdminRestrictedView />;
+  }
 
   const filteredUsers = users.filter((u) => {
     if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;

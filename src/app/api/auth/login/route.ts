@@ -5,6 +5,7 @@ import {
   setSessionCookie,
   sanitizeUser,
   isDemoAuthEnabled,
+  isAuthorizedAdminEmail,
 } from '@/lib/auth';
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
@@ -93,14 +94,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const effectiveRole =
+      user.role === 'ADMIN' || isAuthorizedAdminEmail(user.email) ? 'ADMIN' : user.role;
+
     // Set secure HTTP-only cookie session
     await setSessionCookie({
       userId: user.id,
       email: user.email,
-      role: user.role,
+      role: effectiveRole,
     });
 
-    const safeUser = sanitizeUser(user);
+    const safeUser = { ...sanitizeUser(user), role: effectiveRole };
     return NextResponse.json({ user: safeUser }, { status: 200 });
   } catch (error) {
     console.error('Login error:', error);

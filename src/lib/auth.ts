@@ -24,6 +24,20 @@ export function isDemoAuthEnabled(): boolean {
   return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEMO_AUTH === 'true';
 }
 
+/**
+ * Checks whether an authenticated user's email is explicitly listed in ADMIN_EMAILS.
+ */
+export function isAuthorizedAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const raw = process.env.ADMIN_EMAILS || '';
+  if (!raw.trim()) return false;
+  const allowed = raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(email.trim().toLowerCase());
+}
+
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
 }

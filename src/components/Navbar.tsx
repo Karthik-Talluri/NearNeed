@@ -51,11 +51,17 @@ export const Navbar: React.FC = () => {
     setLocationModalOpen(false);
   };
 
-  const isAdmin = pathname.startsWith('/admin') || currentUser.role === 'ADMIN';
+  const isAdmin = pathname.startsWith('/admin');
   const isStoreOwner =
-    !isAdmin &&
-    (pathname === '/store' || pathname.startsWith('/store-owner') || currentUser.role === 'STORE_OWNER');
+    !isAdmin && (pathname === '/store' || pathname.startsWith('/store-owner'));
   const isCustomer = !isAdmin && !isStoreOwner;
+
+  const showSessionProfile =
+    isAuthenticated &&
+    currentUser &&
+    ((isCustomer && currentUser.role === 'CUSTOMER') ||
+      (isStoreOwner && currentUser.role === 'STORE_OWNER') ||
+      (isAdmin && currentUser.role === 'ADMIN'));
 
   return (
     <>
@@ -250,9 +256,9 @@ export const Navbar: React.FC = () => {
               )}
             </nav>
 
-            {/* User Profile & Auth Actions (shown only for authenticated Store Owner / Admin or logged-in user) */}
+            {/* User Profile & Auth Actions (strictly scoped to the active panel's role) */}
             <div className="hidden md:flex items-center gap-3">
-              {isAuthenticated && currentUser && (
+              {showSessionProfile && (
                 <div className="flex items-center gap-3">
                   <Link
                     href={isStoreOwner ? '/store-owner/profile' : isCustomer ? '/profile' : '/admin'}
@@ -434,7 +440,7 @@ export const Navbar: React.FC = () => {
               </>
             )}
 
-            {isAuthenticated && currentUser && (
+            {showSessionProfile && (
               <div className="pt-2 border-t border-slate-200">
                 <button
                   onClick={handleLogout}

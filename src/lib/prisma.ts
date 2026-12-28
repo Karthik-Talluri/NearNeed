@@ -8,19 +8,21 @@ function getDatabaseUrl(): string {
   // Always prefer runtime environment variables (e.g. Vercel Production/Preview)
   let url = process.env.DATABASE_URL || '';
 
-  if (!url) {
-    try {
-      const envPath = path.join(process.cwd(), '.env');
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, 'utf8');
-        const match = content.match(/DATABASE_URL=["']?([^"'\n\r]+)["']?/);
-        if (match && match[1]) {
-          url = match[1];
+  try {
+    const envPath = path.join(process.cwd(), '.env');
+    if (fs.existsSync(envPath)) {
+      const content = fs.readFileSync(envPath, 'utf8');
+      const match = content.match(/^DATABASE_URL=["']?([^"'\n\r]+)["']?/m);
+      if (match && match[1]) {
+        const fileUrl = match[1].trim().replace(/^["']|["']$/g, '');
+        // Next.js @next/env runs dotenv-expand, which corrupts passwords containing '$'
+        if (!url || (fileUrl.includes('$') && !url.includes('$'))) {
+          url = fileUrl;
         }
       }
-    } catch {
-      // ignore fs errors in edge/serverless environments
     }
+  } catch {
+    // ignore fs errors in edge/serverless environments
   }
 
   return url.trim().replace(/^["']|["']$/g, '');

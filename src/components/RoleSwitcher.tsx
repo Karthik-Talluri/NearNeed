@@ -92,7 +92,7 @@ export const RoleSwitcher: React.FC = () => {
             {demoModeEnabled ? 'Demo Mode' : 'NearNeed'}
           </span>
           <span className="hidden md:inline text-emerald-300/80">
-            {isAuthenticated && currentUser.role === 'STORE_OWNER' ? (
+            {activePanelByPath === 'STORE_OWNER' && isAuthenticated && currentUser.role === 'STORE_OWNER' ? (
               <>
                 Signed in as: <strong className="text-white">{currentUser.name}</strong> (STORE OWNER)
               </>

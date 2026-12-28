@@ -3,10 +3,17 @@
 import React from 'react';
 import Link from 'next/link';
 import { useNearNeed } from '@/context/NearNeedContext';
-import { Store as StoreIcon, BadgeCheck, MapPin, Phone, Star } from 'lucide-react';
+import { useAdminOverview } from '@/hooks/useAdminOverview';
+import { AdminRestrictedView } from '@/components/AdminRestrictedView';
+import { BadgeCheck } from 'lucide-react';
 
 export default function AdminStoresPage() {
-  const { stores, updateStore } = useNearNeed();
+  const { updateStore } = useNearNeed();
+  const { stores, isAccessRestricted } = useAdminOverview();
+
+  if (isAccessRestricted) {
+    return <AdminRestrictedView />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
@@ -46,7 +53,7 @@ export default function AdminStoresPage() {
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <img
-                          src={s.logoUrl}
+                          src={s.logoUrl || undefined}
                           alt={s.name}
                           className="w-9 h-9 rounded-xl object-cover border border-slate-200"
                         />

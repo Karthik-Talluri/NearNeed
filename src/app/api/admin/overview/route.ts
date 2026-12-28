@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, isAuthorizedAdminEmail } from '@/lib/auth';
 import {
   ADVANCE_PAYMENT_PERCENTAGE,
   EXPIRED_RESERVATION_POLICY,
@@ -16,7 +16,7 @@ export async function GET() {
     if (!session) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
-    if (session.role !== 'ADMIN') {
+    if (session.role !== 'ADMIN' && !isAuthorizedAdminEmail(session.email)) {
       return NextResponse.json({ error: 'Forbidden. Admin role required.' }, { status: 403 });
     }
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionUser, sanitizeUser, isDemoAuthEnabled } from '@/lib/auth';
+import { getSessionUser, sanitizeUser, isDemoAuthEnabled, isAuthorizedAdminEmail } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +43,10 @@ export async function GET() {
       return NextResponse.json({ user: null, demoModeEnabled }, { status: 200 });
     }
 
-    const safeUser = sanitizeUser(user);
+    const effectiveRole =
+      user.role === 'ADMIN' || isAuthorizedAdminEmail(user.email) ? 'ADMIN' : user.role;
+
+    const safeUser = { ...sanitizeUser(user), role: effectiveRole };
     return NextResponse.json({ user: safeUser, demoModeEnabled }, { status: 200 });
   } catch (error) {
     console.error('Auth me error:', error);
