@@ -29,8 +29,8 @@ export default function StoreRegistrationPage() {
   const [district, setDistrict] = useState('');
   const [state, setState] = useState('');
   const [zipCode, setZipCode] = useState('');
-  const [lat, setLat] = useState('13.0418');
-  const [lng, setLng] = useState('80.2341');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
   const [detecting, setDetecting] = useState(false);
   const [phone, setPhone] = useState('');
   const [hours, setHours] = useState('Mon-Sat: 10:00 AM - 8:00 PM');
@@ -92,8 +92,8 @@ export default function StoreRegistrationPage() {
         district: district || undefined,
         state: state || undefined,
         zipCode,
-        lat: Number(lat) || 13.0418,
-        lng: Number(lng) || 80.2341,
+        lat: Number(lat) || 0,
+        lng: Number(lng) || 0,
         phone,
         category,
         logoUrl,

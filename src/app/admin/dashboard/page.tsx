@@ -1,14 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useNearNeed } from '@/context/NearNeedContext';
-import {
-  INITIAL_USERS,
-  INITIAL_STORES,
-  INITIAL_PRODUCTS,
-  INITIAL_RESERVATIONS,
-} from '@/lib/mockData';
+import { useAdminOverview } from '@/hooks/useAdminOverview';
 import {
   Users,
   Store as StoreIcon,
@@ -16,74 +10,26 @@ import {
   CalendarCheck,
   BarChart3,
   ArrowLeft,
-  ShieldAlert,
 } from 'lucide-react';
+import { AdminRestrictedView } from '@/components/AdminRestrictedView';
 
 export default function AdminDashboardPage() {
-  const { currentUser, isAuthenticated, isAuthLoaded, demoModeEnabled } = useNearNeed();
-
-  const [overview, setOverview] = useState<{
-    users: Array<{ role: string }>;
-    stores: Array<{ isVerified: boolean }>;
-    products: Array<{ isActive: boolean }>;
-    reservations: Array<unknown>;
-  } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const isAuthorizedAdmin = isAuthenticated && currentUser.role === 'ADMIN';
-
-  const loadAdminOverview = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/admin/overview');
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to load admin overview.');
-      }
-      const data = await res.json();
-      setOverview(data);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to load admin overview.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isAuthLoaded && isAuthorizedAdmin) {
-      void loadAdminOverview();
-    }
-  }, [isAuthLoaded, isAuthorizedAdmin, loadAdminOverview]);
+  const {
+    isAuthorizedAdmin,
+    isAccessRestricted,
+    loading,
+    error,
+    reload,
+    users,
+    stores,
+    products,
+    reservations,
+  } = useAdminOverview();
 
   // In production, never expose admin data or demo view without ADMIN authorization
-  if (isAuthLoaded && !isAuthorizedAdmin && !demoModeEnabled) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md w-full text-center space-y-4 shadow-sm">
-          <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto" />
-          <h1 className="text-xl font-extrabold text-slate-900">Admin Access Restricted</h1>
-          <p className="text-xs text-slate-500">
-            This portal is restricted to authorized platform administrators.
-          </p>
-          <Link
-            href="/customer"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Home</span>
-          </Link>
-        </div>
-      </div>
-    );
+  if (isAccessRestricted) {
+    return <AdminRestrictedView />;
   }
-
-  // Use real DB data when authenticated as ADMIN; use mock data in dev demo mode
-  const users = overview?.users || INITIAL_USERS;
-  const stores = overview?.stores || INITIAL_STORES;
-  const products = overview?.products || INITIAL_PRODUCTS;
-  const reservations = overview?.reservations || INITIAL_RESERVATIONS;
 
   const customerCount = users.filter((u) => u.role === 'CUSTOMER').length;
   const storeOwnerCount = users.filter((u) => u.role === 'STORE_OWNER').length;
@@ -97,7 +43,7 @@ export default function AdminDashboardPage() {
           <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs text-rose-800">
             <span>{error}</span>
             <button
-              onClick={loadAdminOverview}
+              onClick={reload}
               disabled={loading}
               className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold"
             >

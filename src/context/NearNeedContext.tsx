@@ -165,7 +165,7 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Function to load products from PostgreSQL database
   const loadDatabaseProducts = async (isStoreOwner = false) => {
     try {
-      const url = isStoreOwner ? '/api/store-owner/products' : '/api/products/search?limit=50';
+      const url = isStoreOwner ? '/api/store-owner/products' : '/api/products/search?limit=100';
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
@@ -220,10 +220,10 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setIsAuthLoaded(true);
       }
 
-      // Load stores/products/reservations in parallel without blocking auth readiness
+      // Always load all active public stores & products for Customer View browsing
       await Promise.all([
-        loadDatabaseStores(isOwner),
-        loadDatabaseProducts(isOwner),
+        loadDatabaseStores(false),
+        loadDatabaseProducts(false),
         hasSession ? loadDatabaseReservations(isOwner) : Promise.resolve(),
       ]);
     }

@@ -55,11 +55,11 @@ export default function HomePage() {
     router.push('/search');
   };
 
-  // Trending featured products (top 4)
-  const featuredProducts = products.filter((p) => p.featured || p.isActive).slice(0, 4);
+  // Trending featured products (top 8 active products)
+  const featuredProducts = products.filter((p) => p.featured || p.isActive).slice(0, 8);
 
-  // Featured stores (top 3)
-  const featuredStores = stores.slice(0, 3);
+  // Featured stores (top 6)
+  const featuredStores = stores.slice(0, 6);
 
   return (
     <div className="min-h-screen bg-slate-50/50 flex flex-col">

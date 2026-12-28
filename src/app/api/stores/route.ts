@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 import { isValidIndianPinCode } from '@/lib/locationData';
-import { parseValidCoordinates } from '@/lib/geo';
+import { parseValidCoordinates, geocodeIndianAddress } from '@/lib/geo';
 
 export async function GET(request: Request) {
   try {
@@ -86,7 +86,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const validCoords = parseValidCoordinates(lat, lng);
+    let resolvedCoords = parseValidCoordinates(lat, lng);
+    const isLegacyChennaiDefault =
+      resolvedCoords &&
+      Math.abs(resolvedCoords.lat - 13.0418) < 0.0001 &&
+      Math.abs(resolvedCoords.lng - 80.2341) < 0.0001 &&
+      city &&
+      !String(city).toLowerCase().includes('chennai');
+
+    if (!resolvedCoords || isLegacyChennaiDefault) {
+      const geocoded = await geocodeIndianAddress({
+        address: String(address).trim(),
+        city: city ? String(city).trim() : undefined,
+        district: district ? String(district).trim() : undefined,
+        state: state ? String(state).trim() : undefined,
+        zipCode: String(zipCode).trim(),
+      });
+      if (geocoded) {
+        resolvedCoords = geocoded;
+      }
+    }
 
     // Prevent duplicate store registration for the same owner with same name & PIN code
     const duplicate = await prisma.store.findFirst({
@@ -116,8 +135,8 @@ export async function POST(request: Request) {
         district: district ? String(district).trim() : null,
         state: state ? String(state).trim() : null,
         zipCode: String(zipCode).trim(),
-        lat: validCoords ? validCoords.lat : 13.0418,
-        lng: validCoords ? validCoords.lng : 80.2341,
+        lat: resolvedCoords ? resolvedCoords.lat : 13.0418,
+        lng: resolvedCoords ? resolvedCoords.lng : 80.2341,
         phone: String(phone).trim(),
         rating: 5.0,
         reviewCount: 1,

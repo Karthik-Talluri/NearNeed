@@ -17,6 +17,8 @@ function PortalLoginContent() {
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  const isAdminRedirect = Boolean(requestedRedirect?.startsWith('/admin'));
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -25,10 +27,18 @@ function PortalLoginContent() {
       const user = await loginUser(
         email,
         password,
-        demoModeEnabled ? { demoMode: true, demoRole: 'STORE_OWNER' } : undefined
+        demoModeEnabled
+          ? { demoMode: true, demoRole: isAdminRedirect ? 'ADMIN' : 'STORE_OWNER' }
+          : undefined
       );
       if (user) {
-        if (user.role === 'STORE_OWNER') {
+        if (user.role === 'ADMIN') {
+          const target =
+            requestedRedirect && requestedRedirect.startsWith('/admin')
+              ? requestedRedirect
+              : '/admin';
+          router.push(target);
+        } else if (user.role === 'STORE_OWNER') {
           const target =
             requestedRedirect &&
             (requestedRedirect.startsWith('/store') || requestedRedirect.startsWith('/store-owner'))
@@ -60,8 +70,14 @@ function PortalLoginContent() {
               Near<span className="text-emerald-600">Need</span>
             </span>
           </Link>
-          <h2 className="text-xl font-bold text-slate-900">Store Owner Portal</h2>
-          <p className="text-xs text-slate-500">Sign in to manage your store inventory, products, and reservations</p>
+          <h2 className="text-xl font-bold text-slate-900">
+            {isAdminRedirect ? 'Admin Portal Sign In' : 'Store Owner Portal'}
+          </h2>
+          <p className="text-xs text-slate-500">
+            {isAdminRedirect
+              ? 'Sign in with an authorized platform administrator account'
+              : 'Sign in to manage your store inventory, products, and reservations'}
+          </p>
         </div>
 
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xl space-y-6">
