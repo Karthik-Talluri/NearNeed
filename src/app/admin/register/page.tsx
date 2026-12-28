@@ -14,6 +14,8 @@ import {
   UserPlus,
   LogIn,
   ArrowLeft,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 
 export default function AdminRegisterPage() {
@@ -28,12 +30,36 @@ export default function AdminRegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [allowlistStatus, setAllowlistStatus] = useState<{
+    validEmail: boolean;
+    configured: boolean;
+    allowlisted: boolean;
+    hasActiveAdminSession: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (isAuthLoaded && isAuthenticated && currentUser.role === 'ADMIN') {
       router.replace('/admin');
     }
   }, [isAuthLoaded, isAuthenticated, currentUser.role, router]);
+
+  useEffect(() => {
+    const trimmed = email.trim().toLowerCase();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/admin/auth/check-email?email=${encodeURIComponent(trimmed)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setAllowlistStatus(data);
+        }
+      } catch {
+        // Ignore transient check errors; server enforces on submit
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [email]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,6 +150,28 @@ export default function AdminRegisterPage() {
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 />
               </div>
+              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && (
+                <div className="mt-2">
+                  {!allowlistStatus.configured ? (
+                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                      <span>
+                        <code>ADMIN_EMAILS</code> is not configured on this server yet. Add your email to <code>ADMIN_EMAILS</code> in <code>.env</code> or Vercel Environment Variables.
+                      </span>
+                    </p>
+                  ) : allowlistStatus.validEmail && allowlistStatus.allowlisted ? (
+                    <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>This email is allowlisted in ADMIN_EMAILS for Administrator registration.</span>
+                    </p>
+                  ) : allowlistStatus.validEmail ? (
+                    <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                      <span>This email is not in ADMIN_EMAILS. Only allowlisted emails can register as Admin.</span>
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             <div>
@@ -142,6 +190,28 @@ export default function AdminRegisterPage() {
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 />
               </div>
+              {allowlistStatus && !allowlistStatus.hasActiveAdminSession && (
+                <div className="mt-2">
+                  {!allowlistStatus.configured ? (
+                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                      <span>
+                        <code>ADMIN_EMAILS</code> is not configured on this server yet. Add your email to <code>ADMIN_EMAILS</code> in <code>.env</code> or Vercel Environment Variables.
+                      </span>
+                    </p>
+                  ) : allowlistStatus.validEmail && allowlistStatus.allowlisted ? (
+                    <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>This email is allowlisted in ADMIN_EMAILS for Administrator registration.</span>
+                    </p>
+                  ) : allowlistStatus.validEmail ? (
+                    <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                      <span>This email is not in ADMIN_EMAILS. Only allowlisted emails can register as Admin.</span>
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             <div>

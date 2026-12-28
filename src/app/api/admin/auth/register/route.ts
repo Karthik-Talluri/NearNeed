@@ -5,6 +5,7 @@ import {
   setSessionCookie,
   sanitizeUser,
   getSessionUser,
+  isAdminAllowlistConfigured,
   isAuthorizedAdminEmail,
 } from '@/lib/auth';
 
@@ -51,13 +52,15 @@ export async function POST(request: Request) {
     // 2. Email explicitly allowlisted in ADMIN_EMAILS
     const session = await getSessionUser();
     const isExistingAdmin = session?.role === 'ADMIN';
+    const allowlistConfigured = isAdminAllowlistConfigured();
     const isAllowlistedEmail = isAuthorizedAdminEmail(email);
 
     if (!isExistingAdmin && !isAllowlistedEmail) {
       return NextResponse.json(
         {
-          error:
-            'Administrator registration requires an allowlisted ADMIN_EMAILS address or an active Admin session.',
+          error: !allowlistConfigured
+            ? 'ADMIN_EMAILS is not configured on this server. Add your email to ADMIN_EMAILS in .env (local) or Vercel Environment Variables and restart/redeploy, then register.'
+            : `The email "${email}" is not allowlisted in ADMIN_EMAILS. Only allowlisted administrator emails or an active Admin session can register.`,
         },
         { status: 403 }
       );

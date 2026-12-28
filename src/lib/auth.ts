@@ -24,17 +24,26 @@ export function isDemoAuthEnabled(): boolean {
   return process.env.NODE_ENV === 'development' || process.env.ENABLE_DEMO_AUTH === 'true';
 }
 
+export function getAuthorizedAdminEmails(): string[] {
+  const raw = process.env.ADMIN_EMAILS || '';
+  if (!raw.trim()) return [];
+  return raw
+    .split(',')
+    .map((e) => e.trim().replace(/^["']|["']$/g, '').toLowerCase())
+    .filter(Boolean);
+}
+
+export function isAdminAllowlistConfigured(): boolean {
+  return getAuthorizedAdminEmails().length > 0;
+}
+
 /**
  * Checks whether an authenticated user's email is explicitly listed in ADMIN_EMAILS.
  */
 export function isAuthorizedAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
-  const raw = process.env.ADMIN_EMAILS || '';
-  if (!raw.trim()) return false;
-  const allowed = raw
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
+  const allowed = getAuthorizedAdminEmails();
+  if (allowed.length === 0) return false;
   return allowed.includes(email.trim().toLowerCase());
 }
 
