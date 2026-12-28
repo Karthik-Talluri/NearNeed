@@ -126,12 +126,20 @@ export const Navbar: React.FC = () => {
                     }`}
                   >
                     <CalendarCheck className="w-4 h-4" />
-                    <span>My Reservations</span>
+                    <span>Reservations &amp; Orders</span>
                     {activeReservationsCount > 0 && (
                       <span className="bg-emerald-600 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">
                         {activeReservationsCount}
                       </span>
                     )}
+                  </Link>
+                  <Link
+                    href="/profile"
+                    className={`px-3 py-2 rounded-lg transition-colors ${
+                      pathname === '/profile' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                    }`}
+                  >
+                    Profile
                   </Link>
                 </>
               )}
@@ -181,7 +189,15 @@ export const Navbar: React.FC = () => {
                     }`}
                   >
                     <CalendarCheck className="w-4 h-4" />
-                    <span>Reservations</span>
+                    <span>Reservations &amp; Orders</span>
+                  </Link>
+                  <Link
+                    href="/store-owner/profile"
+                    className={`px-3 py-2 rounded-lg transition-colors ${
+                      pathname === '/store-owner/profile' ? 'text-emerald-700 bg-emerald-50 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
+                    }`}
+                  >
+                    Profile
                   </Link>
                 </>
               )}

@@ -88,7 +88,9 @@ export const NearNeedProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [currentUser, setCurrentUser] = useState<User>(INITIAL_USERS[0]); // Customer by default
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isAuthLoaded, setIsAuthLoaded] = useState<boolean>(false);
-  const [demoModeEnabled, setDemoModeEnabled] = useState<boolean>(false);
+  const [demoModeEnabled, setDemoModeEnabled] = useState<boolean>(
+    process.env.NODE_ENV === 'development'
+  );
   const [stores, setStores] = useState<Store[]>(INITIAL_STORES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [reservations, setReservations] = useState<Reservation[]>(INITIAL_RESERVATIONS);
