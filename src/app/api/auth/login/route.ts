@@ -74,14 +74,16 @@ export async function POST(request: Request) {
     }
 
     // Standard production authentication against PostgreSQL
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const user = await prisma.user.findFirst({
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+      },
     });
 
     if (!user) {
       return NextResponse.json(
-        { error: 'Invalid email address or password' },
-        { status: 401 }
+        { error: 'No account found with this email address. Please register first.' },
+        { status: 404 }
       );
     }
 
@@ -89,7 +91,7 @@ export async function POST(request: Request) {
 
     if (!isPasswordValid) {
       return NextResponse.json(
-        { error: 'Invalid email address or password' },
+        { error: 'Incorrect password. Please try again or use Forgot Password.' },
         { status: 401 }
       );
     }

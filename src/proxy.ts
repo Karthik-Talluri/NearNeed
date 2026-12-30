@@ -62,12 +62,6 @@ async function verifyJwtHS256(token: string): Promise<SessionPayload | null> {
   }
 }
 
-function getPanelForRole(role?: string): string {
-  if (role === 'STORE_OWNER') return '/store';
-  if (role === 'ADMIN') return '/admin';
-  return '/customer';
-}
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -88,7 +82,10 @@ export async function proxy(request: NextRequest) {
   }
 
   if (session.role !== 'STORE_OWNER') {
-    return NextResponse.redirect(new URL(getPanelForRole(session.role), request.url));
+    const loginUrl = new URL('/portal-login', request.url);
+    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set('reason', 'role_required');
+    return NextResponse.redirect(loginUrl);
   }
 
   return NextResponse.next();

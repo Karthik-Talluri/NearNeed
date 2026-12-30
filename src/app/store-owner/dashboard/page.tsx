@@ -6,17 +6,17 @@ import { useRouter } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { formatCurrency } from '@/lib/formatters';
 import { Store, Product, Reservation } from '@/types';
-import { 
-  Store as StoreIcon, 
-  Package, 
-  Boxes, 
-  CalendarCheck, 
-  IndianRupee, 
-  Plus, 
-  CheckCircle2, 
-  Clock, 
-  XCircle, 
-  ArrowRight, 
+import {
+  Store as StoreIcon,
+  Package,
+  Boxes,
+  CalendarCheck,
+  IndianRupee,
+  Plus,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  ArrowRight,
   MapPin,
   ShoppingBag,
   User,
@@ -68,20 +68,53 @@ export default function StoreOwnerDashboard() {
   }, [router]);
 
   useEffect(() => {
-    if (isAuthLoaded) {
-      if (!isAuthenticated) {
-        router.push('/portal-login?redirect=/store');
-      } else if (currentUser.role !== 'STORE_OWNER') {
-        if (currentUser.role === 'ADMIN') {
-          router.push('/admin');
-        } else {
-          router.push('/customer');
-        }
-      } else {
-        void loadOwnerData();
-      }
+    if (!isAuthLoaded) return;
+    if (!isAuthenticated) {
+      router.push('/portal-login?redirect=/store');
+      return;
     }
-  }, [isAuthLoaded, isAuthenticated, currentUser, router, loadOwnerData]);
+    if (currentUser.role !== 'STORE_OWNER') {
+      router.push('/portal-login?redirect=/store&reason=role_required');
+      return;
+    }
+    let cancelled = false;
+    Promise.all([
+      fetch('/api/store-owner/store'),
+      fetch('/api/store-owner/products'),
+      fetch('/api/store-owner/reservations'),
+    ])
+      .then(async ([storesRes, productsRes, reservationsRes]) => {
+        if (cancelled) return;
+        if (storesRes.status === 401 || productsRes.status === 401) {
+          router.push('/portal-login?redirect=/store');
+          return;
+        }
+        if (!storesRes.ok) {
+          const errData = await storesRes.json().catch(() => ({}));
+          throw new Error(errData.error || 'Failed to load store data.');
+        }
+        const storesData = await storesRes.json();
+        const productsData = productsRes.ok ? await productsRes.json() : { products: [] };
+        const resData = reservationsRes.ok ? await reservationsRes.json() : { reservations: [] };
+        if (!cancelled) {
+          setMyStores(storesData.stores || []);
+          setStoreProducts(productsData.products || []);
+          setStoreReservations(resData.reservations || []);
+          setDataError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setDataError(err instanceof Error ? err.message : 'Unable to load store owner data.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDataLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthLoaded, isAuthenticated, currentUser.role, router]);
 
   if (!isAuthLoaded || !isAuthenticated || currentUser.role !== 'STORE_OWNER') {
     return (
@@ -101,7 +134,7 @@ export default function StoreOwnerDashboard() {
   const pendingHolds = storeReservations.filter((r) => r.status === 'PENDING').length;
   const readyHolds = storeReservations.filter((r) => r.status === 'READY_FOR_PICKUP').length;
   const completedCount = storeReservations.filter((r) => r.status === 'COMPLETED').length;
-  
+
   const estimatedRevenue = storeReservations
     .filter((r) => r.status === 'COMPLETED' || r.status === 'READY_FOR_PICKUP')
     .reduce((acc, curr) => acc + curr.totalPrice, 0);
@@ -111,7 +144,7 @@ export default function StoreOwnerDashboard() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
-        
+
         {/* Welcome Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -212,7 +245,7 @@ export default function StoreOwnerDashboard() {
 
         {/* Dashboard Section Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          
+
           <Link href="/store-owner/products" className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md transition-all group">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Products Catalog</span>
@@ -324,11 +357,10 @@ export default function StoreOwnerDashboard() {
                         {formatCurrency(prod.price)}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          prod.isActive
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-slate-200 text-slate-600'
-                        }`}
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${prod.isActive
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-200 text-slate-600'
+                          }`}
                       >
                         {prod.isActive ? `${prod.stock} in stock` : 'Inactive'}
                       </span>
@@ -414,12 +446,11 @@ export default function StoreOwnerDashboard() {
                         {res.pickupDate} ({res.pickupTime})
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                          res.status === 'PENDING' ? 'bg-amber-100 text-amber-800' :
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${res.status === 'PENDING' ? 'bg-amber-100 text-amber-800' :
                           res.status === 'READY_FOR_PICKUP' ? 'bg-emerald-600 text-white' :
-                          res.status === 'COMPLETED' ? 'bg-slate-100 text-slate-700' :
-                          'bg-rose-100 text-rose-700'
-                        }`}>
+                            res.status === 'COMPLETED' ? 'bg-slate-100 text-slate-700' :
+                              'bg-rose-100 text-rose-700'
+                          }`}>
                           {res.status.replace('_', ' ')}
                         </span>
                       </td>

@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useNearNeed } from '@/context/NearNeedContext';
 import { UserRole } from '@/types';
-import { UserCheck, Store, ShieldAlert, Sparkles, Loader2 } from 'lucide-react';
+import { UserCheck, Store, ShieldAlert, Sparkles } from 'lucide-react';
 
 const ROLE_PANEL_PATH: Record<UserRole, string> = {
   CUSTOMER: '/customer',
@@ -12,13 +12,10 @@ const ROLE_PANEL_PATH: Record<UserRole, string> = {
   ADMIN: '/admin',
 };
 
-const DEMO_STORE_OWNER_EMAIL = 'marcus.owner@nearneed.com';
-
 export const RoleSwitcher: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const { currentUser, isAuthenticated, demoModeEnabled, loginUser } = useNearNeed();
-  const [switchingRole, setSwitchingRole] = useState<UserRole | null>(null);
+  const { currentUser, isAuthenticated, demoModeEnabled } = useNearNeed();
 
   const roles: { role: UserRole; label: string; icon: React.ReactNode; color: string }[] = [
     {
@@ -41,37 +38,17 @@ export const RoleSwitcher: React.FC = () => {
     },
   ];
 
-  const handlePanelSwitch = async (targetRole: UserRole) => {
+  const handlePanelSwitch = (targetRole: UserRole) => {
     const targetPath = ROLE_PANEL_PATH[targetRole];
 
-    // Customer View and Admin Portal navigate directly without a login screen
     if (targetRole === 'CUSTOMER' || targetRole === 'ADMIN') {
       router.push(targetPath);
       return;
     }
 
-    // Store Owner View
     if (isAuthenticated && currentUser.role === 'STORE_OWNER') {
       router.push('/store');
       return;
-    }
-
-    if (demoModeEnabled) {
-      setSwitchingRole('STORE_OWNER');
-      try {
-        const user = await loginUser(DEMO_STORE_OWNER_EMAIL, 'demo-password', {
-          demoMode: true,
-          demoRole: 'STORE_OWNER',
-        });
-        if (user) {
-          router.push('/store');
-          return;
-        }
-      } catch (err) {
-        console.error('Demo store owner switch failed:', err);
-      } finally {
-        setSwitchingRole(null);
-      }
     }
 
     router.push(`/portal-login?redirect=${encodeURIComponent('/store')}`);
@@ -107,19 +84,17 @@ export const RoleSwitcher: React.FC = () => {
         <div className="flex items-center gap-1.5 bg-emerald-900/60 p-1 rounded-lg border border-emerald-800">
           {roles.map((r) => {
             const isActive = activePanelByPath === r.role;
-            const isBusy = switchingRole === r.role;
             return (
               <button
                 key={r.role}
                 type="button"
-                disabled={switchingRole !== null}
                 onClick={() => handlePanelSwitch(r.role)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all font-medium disabled:opacity-60 ${isActive
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all font-medium ${isActive
                     ? r.color
                     : 'text-emerald-300 hover:text-white hover:bg-emerald-800/50'
                   }`}
               >
-                {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : r.icon}
+                {r.icon}
                 <span>{r.label}</span>
               </button>
             );
