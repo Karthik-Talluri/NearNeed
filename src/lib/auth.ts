@@ -25,12 +25,18 @@ export function isDemoAuthEnabled(): boolean {
 }
 
 export function getAuthorizedAdminEmails(): string[] {
-  const raw = process.env.ADMIN_EMAILS || '';
-  if (!raw.trim()) return [];
-  return raw
-    .split(',')
-    .map((e) => e.trim().replace(/^["']|["']$/g, '').toLowerCase())
-    .filter(Boolean);
+  const combined = [process.env.ADMIN_EMAIL || '', process.env.ADMIN_EMAILS || '']
+    .filter(Boolean)
+    .join(',');
+  if (!combined.trim()) return [];
+  return Array.from(
+    new Set(
+      combined
+        .split(',')
+        .map((e) => e.trim().replace(/^["']|["']$/g, '').toLowerCase())
+        .filter(Boolean)
+    )
+  );
 }
 
 export function isAdminAllowlistConfigured(): boolean {

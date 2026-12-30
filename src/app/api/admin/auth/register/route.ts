@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma, getSafeDatabaseErrorMessage } from '@/lib/prisma';
 import {
   hashPassword,
+  comparePassword,
   setSessionCookie,
   sanitizeUser,
   getSessionUser,
@@ -96,13 +97,44 @@ export async function POST(request: Request) {
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
-      select: { id: true },
     });
 
     if (existingUser) {
+      // Verify account ownership before upgrading an allowlisted existing account to ADMIN
+      const ownsExistingAccount = await comparePassword(password, existingUser.password);
+      if (!ownsExistingAccount) {
+        return NextResponse.json(
+          {
+            error:
+              'This allowlisted email already has a NearNeed account, and the password you entered did not match. Enter your existing account password to upgrade it to Admin, or reset your password first.',
+            existingAccount: true,
+            canUpgradeExisting: true,
+          },
+          { status: 409 }
+        );
+      }
+
+      const upgradedUser =
+        existingUser.role === 'ADMIN'
+          ? existingUser
+          : await prisma.user.update({
+              where: { id: existingUser.id },
+              data: { role: 'ADMIN' },
+            });
+
+      await setSessionCookie({
+        userId: upgradedUser.id,
+        email: upgradedUser.email,
+        role: 'ADMIN',
+        name: upgradedUser.name,
+      });
+
       return NextResponse.json(
-        { error: 'An account with this email address already exists.' },
-        { status: 409 }
+        {
+          user: sanitizeUser(upgradedUser),
+          upgraded: existingUser.role !== 'ADMIN',
+        },
+        { status: 200 }
       );
     }
 

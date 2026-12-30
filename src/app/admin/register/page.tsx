@@ -38,6 +38,8 @@ export default function AdminRegisterPage() {
     hasActiveAdminSession: boolean;
     adminExists: boolean;
     bootstrapConfigured: boolean;
+    existingAccount?: boolean;
+    alreadyAdmin?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -180,6 +182,21 @@ export default function AdminRegisterPage() {
                         <code>ADMIN_EMAILS</code> is not configured on this server yet. Add your email to <code>ADMIN_EMAILS</code> in <code>.env</code> or Vercel Environment Variables.
                       </span>
                     </p>
+                  ) : allowlistStatus.validEmail && allowlistStatus.allowlisted && allowlistStatus.existingAccount && !allowlistStatus.alreadyAdmin ? (
+                    <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2 space-y-1">
+                      <p className="flex items-start gap-1.5 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-emerald-600" />
+                        <span>
+                          This allowlisted email already has a NearNeed account. Enter your existing account password below to verify ownership and upgrade it to Admin (preserving your store and data).
+                        </span>
+                      </p>
+                      <Link
+                        href="/forgot-password?redirect=/admin/register"
+                        className="inline-block font-bold text-emerald-700 underline ml-5"
+                      >
+                        Forgot your existing password? Reset it here →
+                      </Link>
+                    </div>
                   ) : allowlistStatus.validEmail && allowlistStatus.allowlisted ? (
                     <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 font-medium">
                       <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
@@ -237,6 +254,21 @@ export default function AdminRegisterPage() {
                         <code>ADMIN_EMAILS</code> is not configured on this server yet. Add your email to <code>ADMIN_EMAILS</code> in <code>.env</code> or Vercel Environment Variables.
                       </span>
                     </p>
+                  ) : allowlistStatus.validEmail && allowlistStatus.allowlisted && allowlistStatus.existingAccount && !allowlistStatus.alreadyAdmin ? (
+                    <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2 space-y-1">
+                      <p className="flex items-start gap-1.5 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-emerald-600" />
+                        <span>
+                          This allowlisted email already has a NearNeed account. Enter your existing account password below to verify ownership and upgrade it to Admin (preserving your store and data).
+                        </span>
+                      </p>
+                      <Link
+                        href="/forgot-password?redirect=/admin/register"
+                        className="inline-block font-bold text-emerald-700 underline ml-5"
+                      >
+                        Forgot your existing password? Reset it here →
+                      </Link>
+                    </div>
                   ) : allowlistStatus.validEmail && allowlistStatus.allowlisted ? (
                     <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 font-medium">
                       <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
@@ -312,7 +344,13 @@ export default function AdminRegisterPage() {
               className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{isLoading ? 'Creating Admin Account...' : 'Register Admin Account'}</span>
+              <span>
+                {isLoading
+                  ? 'Processing...'
+                  : allowlistStatus?.existingAccount && allowlistStatus?.allowlisted && !allowlistStatus?.alreadyAdmin
+                    ? 'Verify & Upgrade Existing Account to Admin'
+                    : 'Register Admin Account'}
+              </span>
             </button>
           </form>
 

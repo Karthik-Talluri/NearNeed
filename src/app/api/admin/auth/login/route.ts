@@ -48,8 +48,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const isAllowlistedAdmin = isAuthorizedAdminEmail(user.email);
     const effectiveRole =
-      user.role === 'ADMIN' || isAuthorizedAdminEmail(user.email) ? 'ADMIN' : user.role;
+      user.role === 'ADMIN' || isAllowlistedAdmin ? 'ADMIN' : user.role;
 
     if (effectiveRole !== 'ADMIN') {
       return NextResponse.json(
@@ -61,15 +62,24 @@ export async function POST(request: Request) {
       );
     }
 
+    // Persist ADMIN role in PostgreSQL if allowlisted user was previously CUSTOMER/STORE_OWNER
+    const persistedUser =
+      user.role === 'ADMIN'
+        ? user
+        : await prisma.user.update({
+            where: { id: user.id },
+            data: { role: 'ADMIN' },
+          });
+
     await setSessionCookie({
-      userId: user.id,
-      email: user.email,
+      userId: persistedUser.id,
+      email: persistedUser.email,
       role: 'ADMIN',
-      name: user.name,
+      name: persistedUser.name,
     });
 
     return NextResponse.json(
-      { user: { ...sanitizeUser(user), role: 'ADMIN' } },
+      { user: sanitizeUser(persistedUser) },
       { status: 200 }
     );
   } catch (error) {

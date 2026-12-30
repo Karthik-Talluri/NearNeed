@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "admin:bootstrap": "node scripts/bootstrap-admin.mjs",
+    "auth:reset-password": "node scripts/reset-password.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",

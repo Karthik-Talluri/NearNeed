@@ -41,14 +41,33 @@ export async function GET(request: Request) {
     );
   }
 
+  const allowlisted = isAuthorizedAdminEmail(email);
+  let existingAccount = false;
+  let alreadyAdmin = false;
+
+  if (allowlisted || hasActiveAdminSession) {
+    try {
+      const existing = await prisma.user.findUnique({
+        where: { email },
+        select: { role: true },
+      });
+      existingAccount = Boolean(existing);
+      alreadyAdmin = existing?.role === 'ADMIN';
+    } catch {
+      existingAccount = false;
+    }
+  }
+
   return NextResponse.json(
     {
       validEmail: true,
       configured,
-      allowlisted: isAuthorizedAdminEmail(email),
+      allowlisted,
       hasActiveAdminSession,
       adminExists,
       bootstrapConfigured,
+      existingAccount,
+      alreadyAdmin,
     },
     { status: 200 }
   );
